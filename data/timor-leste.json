@@ -1,0 +1,681 @@
+{
+  "meta": {
+    "title": "Blindspot Map",
+    "tag": "use case: forest restoration monitoring, Timor-Leste",
+    "subtitle": "How a project management team could check a restoration project from above and from the ground, in one shared view.",
+    "banner": "Hypothetical demo. Sites, targets and context come from the public KOICA tender for Forest Restoration and Sustainable Forest Management in Timor-Leste (2026 to 2033). Satellite readings, interviews and numbers are synthetic, imagined for a midline monitoring round in 2028. No real person is quoted. Site locations are approximate.",
+    "link": {
+      "href": "index.html",
+      "label": "Back to the main demo"
+    },
+    "view": {
+      "center": [
+        -8.53,
+        126.22
+      ],
+      "zoom": 10,
+      "detailZoom": 13
+    },
+    "defaultView": "interviews",
+    "extractionNote": "Interviews imagined as recorded in Tetum or Makasa'e and translated to English before extraction.",
+    "basemap": "Satellite (Sentinel-2, 2024)",
+    "voiceNote": "Voices are synthetic, generated with Higgsfield (Seed Audio) from the transcript text.",
+    "overlays": [
+      {
+        "img": "img/manatuto.jpg",
+        "bounds": [
+          [
+            -8.6,
+            125.97
+          ],
+          [
+            -8.46,
+            126.18
+          ]
+        ],
+        "group": "Satellite close-ups (Sentinel-2, 2024)",
+        "z": 350,
+        "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"
+      },
+      {
+        "img": "img/caibada.jpg",
+        "bounds": [
+          [
+            -8.54,
+            126.38
+          ],
+          [
+            -8.44,
+            126.48
+          ]
+        ],
+        "group": "Satellite close-ups (Sentinel-2, 2024)",
+        "z": 350,
+        "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"
+      }
+    ]
+  },
+  "fields": {
+    "survival": {
+      "label": "Seedling survival",
+      "unit": "%",
+      "type": "number",
+      "tolerance": 15
+    },
+    "fuelwood_days": {
+      "label": "Fuelwood trips to natural forest per week",
+      "unit": "",
+      "type": "number",
+      "tolerance": 1
+    },
+    "burned_ha": {
+      "label": "Planted area burned",
+      "unit": "ha",
+      "type": "number",
+      "tolerance": 5
+    },
+    "seedlings": {
+      "label": "Seedlings (count)",
+      "unit": "",
+      "type": "number",
+      "tolerance": 5000
+    },
+    "fire_cause": {
+      "label": "Cause of fire",
+      "type": "category",
+      "compare": true
+    },
+    "species_wanted": {
+      "label": "Species the community asked for",
+      "type": "category"
+    },
+    "method": {
+      "label": "How the number was measured",
+      "type": "category"
+    },
+    "grazing": {
+      "label": "Livestock entering planted area",
+      "type": "category"
+    }
+  },
+  "groups": {
+    "women": {
+      "label": "Women farmers",
+      "color": "#993556"
+    },
+    "community": {
+      "label": "Community members and leaders",
+      "color": "#993c1d"
+    },
+    "youth": {
+      "label": "Youth groups",
+      "color": "#854f0b"
+    },
+    "staff": {
+      "label": "Project staff and forest guards",
+      "color": "#185fa5"
+    },
+    "herder": {
+      "label": "Herders",
+      "color": "#3b6d11"
+    }
+  },
+  "coverage": [
+    {
+      "id": "pwd",
+      "label": "persons with disabilities",
+      "field": "disability",
+      "value": "yes",
+      "where": "all",
+      "why": "KOICA's human rights pledge for this tender names persons with disabilities among the vulnerable groups whose rights the contractor must protect."
+    },
+    {
+      "id": "herders",
+      "label": "herders",
+      "field": "group",
+      "value": "herder",
+      "where": [
+        "maabat",
+        "caibada"
+      ],
+      "why": "Grazing and pasture burning are named as drivers of degradation at the dry-land sites, yet the people who graze there have not been asked."
+    }
+  ],
+  "readings": {
+    "greener": {
+      "label": "Greener since baseline (NDVI up)",
+      "fill": "#639922",
+      "stroke": "#27500a"
+    },
+    "nochange": {
+      "label": "No visible change",
+      "fill": "#b4b2a9",
+      "stroke": "#5f5e5a"
+    },
+    "burn": {
+      "label": "Burn scar detected",
+      "fill": "#d85a30",
+      "stroke": "#712b13"
+    },
+    "built": {
+      "label": "Construction visible",
+      "fill": "#378add",
+      "stroke": "#0c447c"
+    }
+  },
+  "passports": {
+    "ndvi": {
+      "name": "Vegetation index (Sentinel-2 NDVI, 10 m)",
+      "rows": [
+        [
+          "Pixel size",
+          "10 m: a young seedling is far smaller than one pixel"
+        ],
+        [
+          "Timing",
+          "about every 5 days; cloud in the wet season"
+        ],
+        [
+          "Assumes",
+          "greener = more trees"
+        ],
+        [
+          "Misses",
+          "seedlings under about 2 m, survival of individual trees, who planted what"
+        ],
+        [
+          "Confuses",
+          "wet-season grass, crops and weeds with tree cover"
+        ]
+      ]
+    },
+    "fire": {
+      "name": "Burned area and fire hotspots (Sentinel-2 burn index, VIIRS active fire)",
+      "rows": [
+        [
+          "Pixel size",
+          "10 m for burn scars; about 375 m for hotspots"
+        ],
+        [
+          "Timing",
+          "daily hotspots; burn scars after the next clear image"
+        ],
+        [
+          "Assumes",
+          "a scar inside the boundary = planted area lost"
+        ],
+        [
+          "Misses",
+          "why the fire started and who lit it"
+        ],
+        [
+          "Confuses",
+          "planned field burning with wildfire"
+        ]
+      ]
+    },
+    "optical": {
+      "name": "Daytime imagery (Sentinel-2, 10 m; drone where flown)",
+      "rows": [
+        [
+          "Pixel size",
+          "10 m; a few centimetres for drone images"
+        ],
+        [
+          "Timing",
+          "about every 5 days; drone flights on request"
+        ],
+        [
+          "Assumes",
+          "a building that exists is a facility that works"
+        ],
+        [
+          "Misses",
+          "water supply, staffing, where the output goes"
+        ],
+        [
+          "Confuses",
+          "construction with operation"
+        ]
+      ]
+    }
+  },
+  "sites": [
+    {
+      "id": "sau",
+      "name": "Sau, Manatuto",
+      "country": "Community-led landscape restoration, 100 ha",
+      "coords": [
+        -8.535,
+        126.05
+      ],
+      "reading": "greener",
+      "passport": "ndvi",
+      "above": "Vegetation index 15% higher than the 2026 baseline across the site",
+      "satellite": {
+        "survival": {
+          "value": 80,
+          "display": "about 80",
+          "why": "A clear rise in greenness across the site is normally read as planting on track"
+        }
+      },
+      "record": "Target: 100 ha of community-led restoration with agroforestry buffer zones and fuelwood and fodder plots, so households rely less on the natural forest.",
+      "interviews": [
+        {
+          "id": "S1",
+          "who": "Woman farmer, women's model farm",
+          "profile": {
+            "gender": "woman",
+            "age": "30s",
+            "group": "women",
+            "disability": "no"
+          },
+          "offset": [
+            0.006,
+            -0.006
+          ],
+          "text": "The hillside looks green after the rains, but a lot of that is grass and the maize in our agroforestry strips. Of the seedlings we planted on my family's plot, maybe half are still alive. The goats ate many of the others. I still walk to the old forest for firewood three days a week, because the fuelwood trees are too young to cut.",
+          "extracted": [
+            {
+              "field": "survival",
+              "value": 50,
+              "display": "50",
+              "quote": "maybe half are still alive",
+              "confidence": "medium"
+            },
+            {
+              "field": "fuelwood_days",
+              "value": 3,
+              "display": "3 days",
+              "quote": "firewood three days a week",
+              "confidence": "high"
+            },
+            {
+              "field": "grazing",
+              "value": "goats",
+              "display": "Goats eat seedlings",
+              "quote": "The goats ate many of the others",
+              "confidence": "high"
+            }
+          ],
+          "audio": {
+            "local": "audio/S1.wav",
+            "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183326_2bf23420-8af6-41cb-a863-f0f7e606c34b.wav"
+          }
+        },
+        {
+          "id": "S2",
+          "who": "Field officer, local implementing partner",
+          "profile": {
+            "gender": "man",
+            "age": "30s",
+            "group": "staff",
+            "disability": "no"
+          },
+          "offset": [
+            -0.006,
+            0.004
+          ],
+          "text": "Our survival count in March showed 82 percent across the site. We count in sample plots that we can reach from the access road, because the upper slopes take a full day to walk.",
+          "extracted": [
+            {
+              "field": "survival",
+              "value": 82,
+              "display": "82",
+              "quote": "Our survival count in March showed 82 percent",
+              "confidence": "high"
+            },
+            {
+              "field": "method",
+              "value": "roadside sample plots",
+              "display": "Sample plots near the access road",
+              "quote": "sample plots that we can reach from the access road",
+              "confidence": "high"
+            }
+          ],
+          "audio": {
+            "local": "audio/S2.wav",
+            "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183730_3a5b8721-666d-4244-b298-e2564eb488d4.wav"
+          }
+        },
+        {
+          "id": "S3",
+          "who": "Village chief (xefe suku)",
+          "profile": {
+            "gender": "man",
+            "age": "50s",
+            "group": "community",
+            "disability": "no"
+          },
+          "offset": [
+            0.002,
+            0.008
+          ],
+          "text": "Since the fuelwood plots were planted, people take much less from the forest. Maybe once a week now. The forest guard system is working and people respect the new rules.",
+          "extracted": [
+            {
+              "field": "fuelwood_days",
+              "value": 1,
+              "display": "1 day",
+              "quote": "Maybe once a week now",
+              "confidence": "medium"
+            }
+          ],
+          "audio": {
+            "local": "audio/S3.wav",
+            "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183326_1b4dd836-df24-432d-8f7a-27c9f677a1a9.wav"
+          }
+        }
+      ],
+      "methodNote": "The 82% figure comes from sample plots near the access road, where watering and protection are easiest. The engine flags this as a possible sampling bias, not as an error.",
+      "note": "Greener is not the same as more trees. In the wet season, grass and crops raise the vegetation index too, and the only survival count comes from the easiest plots to reach."
+    },
+    {
+      "id": "maabat",
+      "name": "Ma'abat, Manatuto",
+      "country": "Dry degraded land restoration, 100 ha",
+      "coords": [
+        -8.53,
+        126.11
+      ],
+      "reading": "nochange",
+      "passport": "ndvi",
+      "above": "No detectable change in vegetation since the 2026 baseline",
+      "satellite": {
+        "survival": {
+          "value": 5,
+          "display": "near 0",
+          "why": "No change in greenness is normally read as planting failed"
+        }
+      },
+      "record": "Annual rainfall at some sites is below 600 mm, so vegetation cannot recover by natural regeneration alone. Fuelwood collection and grazing are the main pressures.",
+      "interviews": [
+        {
+          "id": "M1",
+          "who": "Forest guard",
+          "profile": {
+            "gender": "man",
+            "age": "40s",
+            "group": "staff",
+            "disability": "no"
+          },
+          "offset": [
+            0.005,
+            -0.006
+          ],
+          "text": "From the road you see nothing, just brown. But if you walk the rows, about six in ten seedlings are alive. They are only knee-high. The dry season is long here and we watered by hand until October. Cattle come through the fence at night.",
+          "extracted": [
+            {
+              "field": "survival",
+              "value": 60,
+              "display": "60",
+              "quote": "about six in ten seedlings are alive",
+              "confidence": "high"
+            },
+            {
+              "field": "grazing",
+              "value": "cattle at night",
+              "display": "Cattle enter at night",
+              "quote": "Cattle come through the fence at night",
+              "confidence": "high"
+            }
+          ]
+        },
+        {
+          "id": "M2",
+          "who": "Youth village nursery member",
+          "profile": {
+            "gender": "woman",
+            "age": "20s",
+            "group": "youth",
+            "disability": "no"
+          },
+          "offset": [
+            -0.006,
+            0.005
+          ],
+          "text": "We grew some of these seedlings in our village nursery. Most of the species we were given are for timber. People here asked for fruit trees and fodder trees for the dry season, because those help families now, not in twenty years.",
+          "extracted": [
+            {
+              "field": "species_wanted",
+              "value": "fruit and fodder",
+              "display": "Fruit and fodder trees",
+              "quote": "People here asked for fruit trees and fodder trees for the dry season",
+              "confidence": "high"
+            }
+          ]
+        }
+      ],
+      "note": "No change from above does not mean failure. Knee-high seedlings are far below what a 10 m pixel can show. The interviews also point to a demand mismatch on species, and to cattle, whose owners have not been heard."
+    },
+    {
+      "id": "caibada",
+      "name": "Caibada Makasa'e, Baucau",
+      "country": "Dry degraded land restoration, 50 ha",
+      "coords": [
+        -8.49,
+        126.43
+      ],
+      "reading": "burn",
+      "passport": "fire",
+      "above": "Burn scar of about 12 ha inside the site after a fire in September 2028",
+      "satellite": {
+        "burned_ha": {
+          "value": 12,
+          "display": "about 12",
+          "why": "Burn index change inside the site boundary after a hotspot was detected"
+        }
+      },
+      "record": "Repeated fires, strong winds and dry conditions are named as drivers of degradation. The project plans fire watch towers and a forest guard system.",
+      "interviews": [
+        {
+          "id": "C1",
+          "who": "Forest guard",
+          "profile": {
+            "gender": "man",
+            "age": "30s",
+            "group": "staff",
+            "disability": "no"
+          },
+          "offset": [
+            0.005,
+            -0.005
+          ],
+          "text": "The fire in September started from the neighbouring field. Farmers burn to clear land before planting and the wind carried it up the slope. I think about ten hectares of the planting burned.",
+          "extracted": [
+            {
+              "field": "burned_ha",
+              "value": 10,
+              "display": "about 10",
+              "quote": "about ten hectares of the planting burned",
+              "confidence": "medium"
+            },
+            {
+              "field": "fire_cause",
+              "value": "field clearing",
+              "display": "Field clearing by farmers",
+              "quote": "Farmers burn to clear land before planting",
+              "confidence": "medium"
+            }
+          ]
+        },
+        {
+          "id": "C2",
+          "who": "Farmer",
+          "profile": {
+            "gender": "man",
+            "age": "50s",
+            "group": "community",
+            "disability": "no"
+          },
+          "offset": [
+            -0.005,
+            0.005
+          ],
+          "text": "It was not the farmers. Herders burn the dry grass so new grass grows for the cattle. The fire came down from the top of the hill, not up from the fields. Half of the new trees are gone.",
+          "extracted": [
+            {
+              "field": "fire_cause",
+              "value": "pasture burning",
+              "display": "Pasture burning by herders",
+              "quote": "Herders burn the dry grass so new grass grows for the cattle",
+              "confidence": "medium"
+            },
+            {
+              "field": "burned_ha",
+              "value": 25,
+              "display": "about 25",
+              "quote": "Half of the new trees are gone",
+              "confidence": "low"
+            }
+          ]
+        },
+        {
+          "id": "C3",
+          "who": "Woman farmer",
+          "profile": {
+            "gender": "woman",
+            "age": "40s",
+            "group": "women",
+            "disability": "no"
+          },
+          "offset": [
+            0.0,
+            0.008
+          ],
+          "text": "Every dry season someone burns. If the fire tower had a person in it every afternoon, we would see the smoke earlier. Now the tower is empty most days.",
+          "extracted": [
+            {
+              "field": "method",
+              "value": "tower unstaffed",
+              "display": "Fire tower mostly unstaffed",
+              "quote": "Now the tower is empty most days",
+              "confidence": "medium"
+            }
+          ]
+        }
+      ],
+      "note": "The satellite sees the fire, not its cause. The guard and the farmer blame different groups, and the herders they point to have not been asked."
+    },
+    {
+      "id": "aiteas",
+      "name": "Aiteas, Manatuto",
+      "country": "National nursery centre, 2.5 ha",
+      "coords": [
+        -8.56,
+        126.01
+      ],
+      "reading": "built",
+      "passport": "optical",
+      "above": "Nursery beds, shade houses and water tank visible in drone and satellite imagery",
+      "satellite": {
+        "seedlings": {
+          "value": 40000,
+          "display": "40000",
+          "why": "A complete, operating facility is normally read as meeting its annual target"
+        }
+      },
+      "record": "Target: about 40,000 quality seedlings a year, with an operating manual and on-the-job training for forestry staff.",
+      "interviews": [
+        {
+          "id": "A1",
+          "who": "Nursery manager",
+          "profile": {
+            "gender": "man",
+            "age": "40s",
+            "group": "staff",
+            "disability": "no"
+          },
+          "offset": [
+            0.004,
+            -0.004
+          ],
+          "text": "This year we produced about 40,000 seedlings, which meets the target. Water is our biggest problem in the dry months, because the borehole is not enough for all the beds.",
+          "extracted": [
+            {
+              "field": "seedlings",
+              "value": 40000,
+              "display": "40000",
+              "quote": "we produced about 40,000 seedlings",
+              "confidence": "high"
+            }
+          ]
+        },
+        {
+          "id": "A2",
+          "who": "Youth nursery coordinator, Sau",
+          "profile": {
+            "gender": "man",
+            "age": "20s",
+            "group": "youth",
+            "disability": "no"
+          },
+          "offset": [
+            -0.004,
+            0.004
+          ],
+          "text": "We were told our villages would get seedlings from the national nursery for home gardens. This season we received about 12,000. The rest went by truck to the restoration sites.",
+          "extracted": [
+            {
+              "field": "method",
+              "value": "received by villages",
+              "display": "Seedlings received by villages (12,000)",
+              "quote": "This season we received about 12,000",
+              "confidence": "medium"
+            }
+          ]
+        }
+      ],
+      "scopeNote": "The nursery manager counts seedlings produced; the youth coordinator counts seedlings that reached village home gardens. Both can be true. The engine records a difference of scope, not a conflict, and suggests tracking distribution as a separate indicator.",
+      "note": "Built and producing: imagery and interviews agree on output. Where the seedlings go is a separate question the satellite cannot answer."
+    }
+  ],
+  "absences": [
+    {
+      "id": "uplands",
+      "name": "Upland grazing land above Ma'abat",
+      "country": "Outside the project boundary",
+      "coords": [
+        -8.57,
+        126.15
+      ],
+      "radius": 3500,
+      "passport": "ndvi",
+      "above": "Open grassland and scattered trees; seasonal burn scars in most years.",
+      "record": "",
+      "interviews": [],
+      "note": "Cattle and fires reach the planted sites from here, but nobody who grazes or burns this land has been interviewed."
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Seedling survival (target 70% or more)",
+      "field": "survival",
+      "sites": [
+        "sau",
+        "maabat"
+      ]
+    },
+    {
+      "name": "Less fuelwood taken from natural forest",
+      "field": "fuelwood_days",
+      "sites": [
+        "sau"
+      ]
+    },
+    {
+      "name": "Planted area lost to fire",
+      "field": "burned_ha",
+      "sites": [
+        "caibada"
+      ]
+    },
+    {
+      "name": "Nursery output (target 40,000 a year)",
+      "field": "seedlings",
+      "sites": [
+        "aiteas"
+      ]
+    }
+  ]
+}

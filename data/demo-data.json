@@ -1,0 +1,821 @@
+{
+  "fields": {
+    "hours": {
+      "label": "Hours of power per day",
+      "unit": "h/day",
+      "tolerance": 3,
+      "type": "number"
+    },
+    "access_share": {
+      "label": "Share of households with power",
+      "unit": "%",
+      "tolerance": 25,
+      "type": "number"
+    },
+    "delivery_year": {
+      "label": "Year power first delivered",
+      "unit": "",
+      "tolerance": 0,
+      "type": "number"
+    },
+    "source": {
+      "label": "Main power source",
+      "type": "category"
+    },
+    "grid": {
+      "label": "Grid connection in practice",
+      "type": "category"
+    },
+    "disability": {
+      "label": "Mentions disability",
+      "type": "category"
+    }
+  },
+  "passports": {
+    "viirs": {
+      "name": "Night lights (VIIRS Day/Night Band)",
+      "rows": [
+        [
+          "Pixel size",
+          "about 500 m: a small village can fall inside one pixel"
+        ],
+        [
+          "Timing",
+          "about 1:30 am overpass; monthly composites"
+        ],
+        [
+          "Assumes",
+          "light at night = electricity or economic activity"
+        ],
+        [
+          "Misses",
+          "dim household solar, homes with power only in the evening, cloudy months"
+        ],
+        [
+          "Confuses",
+          "gas flares, fires and mines with electrified homes"
+        ]
+      ]
+    },
+    "optical": {
+      "name": "Daytime imagery (Sentinel-2, 10 m)",
+      "rows": [
+        [
+          "Pixel size",
+          "10 m: buildings, turbines and reservoirs are visible"
+        ],
+        [
+          "Timing",
+          "about every 5 days, if no cloud"
+        ],
+        [
+          "Assumes",
+          "a structure that is built is a structure that works"
+        ],
+        [
+          "Misses",
+          "who uses it, who can reach it, whether it delivers"
+        ],
+        [
+          "Confuses",
+          "construction progress with service delivery"
+        ]
+      ]
+    }
+  },
+  "sites": [
+    {
+      "id": "niger-delta",
+      "name": "Niger Delta",
+      "country": "Nigeria",
+      "coords": [
+        4.9,
+        6.4
+      ],
+      "reading": "bright",
+      "passport": "viirs",
+      "above": "Among the brightest night lights in the region",
+      "satellite": {
+        "hours": {
+          "value": 12,
+          "display": "12+",
+          "why": "Bright, steady night lights are normally read as reliable grid supply"
+        }
+      },
+      "record": "Much of this light comes from gas flaring at oil facilities, which satellites detect as heat and light.",
+      "interviews": [
+        {
+          "id": "N1",
+          "who": "Resident",
+          "profile": {
+            "gender": "woman",
+            "age": "40s",
+            "disability": "no",
+            "group": "residents"
+          },
+          "offset": [
+            0.03,
+            -0.03
+          ],
+          "text": "We live maybe one kilometre from the flare. At night it is so bright that children play outside by its light. But that is not our light. There is no electricity pole in this village, and nothing has come from the grid for years. My husband runs a small generator for about three hours in the evening, when we can afford fuel. Fuel costs us around 15,000 naira a month. The soot from the flare also spoils the fish we dry.",
+          "extracted": [
+            {
+              "field": "hours",
+              "value": 3,
+              "display": "3",
+              "quote": "for about three hours in the evening",
+              "confidence": "high"
+            },
+            {
+              "field": "source",
+              "value": "generator",
+              "display": "Generator",
+              "quote": "My husband runs a small generator",
+              "confidence": "high"
+            },
+            {
+              "field": "grid",
+              "value": "none",
+              "display": "None",
+              "quote": "nothing has come from the grid for years",
+              "confidence": "high"
+            }
+          ],
+          "audio": {
+            "local": "audio/N1.wav",
+            "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183424_9c2b0df9-8118-4de8-869f-43b27b0189db.wav"
+          }
+        },
+        {
+          "id": "N2",
+          "who": "Local government officer",
+          "profile": {
+            "gender": "man",
+            "age": "50s",
+            "disability": "no",
+            "group": "officials"
+          },
+          "offset": [
+            -0.03,
+            0.02
+          ],
+          "text": "On paper this ward is connected. The line was built in 2009 and our records show about twelve hours of grid supply a day. That is the figure we report upwards. The transformer was vandalised some time ago and I am not sure it was ever replaced. I have not been out there myself this year.",
+          "extracted": [
+            {
+              "field": "hours",
+              "value": 12,
+              "display": "12 (official records)",
+              "quote": "our records show about twelve hours of grid supply a day",
+              "confidence": "medium"
+            },
+            {
+              "field": "source",
+              "value": "grid",
+              "display": "Grid (on paper)",
+              "quote": "On paper this ward is connected",
+              "confidence": "medium"
+            },
+            {
+              "field": "grid",
+              "value": "uncertain",
+              "display": "Uncertain",
+              "quote": "I am not sure it was ever replaced",
+              "confidence": "low"
+            }
+          ],
+          "audio": {
+            "local": "audio/N2.wav",
+            "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183511_52a191ac-dc6b-457b-968e-556d0ea25739.wav"
+          }
+        },
+        {
+          "id": "N3",
+          "who": "Youth leader",
+          "profile": {
+            "gender": "man",
+            "age": "20s",
+            "disability": "no",
+            "group": "services"
+          },
+          "offset": [
+            0.0,
+            0.04
+          ],
+          "text": "There is a community generator that a company donated. When it works it runs from seven in the evening to midnight, so five hours. But it has been broken for two months now. The people who used to sell cold drinks have stopped. Young people go to the town to charge phones.",
+          "extracted": [
+            {
+              "field": "hours",
+              "value": 5,
+              "display": "5 (when working)",
+              "quote": "runs from seven in the evening to midnight, so five hours",
+              "confidence": "high"
+            },
+            {
+              "field": "source",
+              "value": "generator",
+              "display": "Community generator",
+              "quote": "a community generator that a company donated",
+              "confidence": "high"
+            }
+          ],
+          "audio": {
+            "local": "audio/N3.wav",
+            "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183623_e8400328-254a-4cd5-a00c-aea99d0cd07b.wav"
+          }
+        }
+      ],
+      "note": "Light is not electricity. The brightest pixels may sit next to households with no power at all."
+    },
+    {
+      "id": "western-kenya",
+      "name": "Rural western Kenya",
+      "country": "Kenya",
+      "coords": [
+        0.06,
+        34.29
+      ],
+      "reading": "dark",
+      "passport": "viirs",
+      "above": "Mostly dark at night",
+      "satellite": {
+        "hours": {
+          "value": 0,
+          "display": "0",
+          "why": "Dark pixels are normally read as no electricity"
+        },
+        "access_share": {
+          "value": 5,
+          "display": "about 5",
+          "why": "Few lit pixels outside towns"
+        }
+      },
+      "record": "Kenya has one of the largest markets for pay-as-you-go solar home systems.",
+      "interviews": [
+        {
+          "id": "K1",
+          "who": "Farmer",
+          "profile": {
+            "gender": "man",
+            "age": "50s",
+            "disability": "no",
+            "group": "residents"
+          },
+          "offset": [
+            0.03,
+            0.02
+          ],
+          "text": "We are not on the grid. The power line passes along the main road, two kilometres away, but connecting costs too much. Since 2019 we pay for a solar kit by phone, about fifty shillings a day. It gives us three lights, a radio and phone charging every evening, maybe five or six hours.",
+          "extracted": [
+            {
+              "field": "hours",
+              "value": 5.5,
+              "display": "5 to 6",
+              "quote": "every evening, maybe five or six hours",
+              "confidence": "high"
+            },
+            {
+              "field": "source",
+              "value": "solar",
+              "display": "Solar home system",
+              "quote": "we pay for a solar kit by phone",
+              "confidence": "high"
+            },
+            {
+              "field": "grid",
+              "value": "none",
+              "display": "None",
+              "quote": "We are not on the grid",
+              "confidence": "high"
+            }
+          ]
+        },
+        {
+          "id": "K2",
+          "who": "Primary school teacher",
+          "profile": {
+            "gender": "woman",
+            "age": "30s",
+            "disability": "no",
+            "group": "services"
+          },
+          "offset": [
+            -0.02,
+            -0.03
+          ],
+          "text": "Most families near the school have a small solar panel now. I would say seven out of ten. The children can do homework at night, which was not possible before. The school itself has no power, so the computers we were given stay in their boxes.",
+          "extracted": [
+            {
+              "field": "access_share",
+              "value": 70,
+              "display": "70",
+              "quote": "I would say seven out of ten",
+              "confidence": "medium"
+            },
+            {
+              "field": "source",
+              "value": "solar",
+              "display": "Solar home system",
+              "quote": "have a small solar panel now",
+              "confidence": "high"
+            }
+          ]
+        },
+        {
+          "id": "K3",
+          "who": "Assistant chief (local administration)",
+          "profile": {
+            "gender": "man",
+            "age": "40s",
+            "disability": "no",
+            "group": "officials"
+          },
+          "offset": [
+            0.0,
+            -0.05
+          ],
+          "text": "According to our register, only about one in ten homes here is electrified. We count grid connections, because that is what the form asks for. Solar panels are not on the form, so they are not in the register.",
+          "extracted": [
+            {
+              "field": "access_share",
+              "value": 10,
+              "display": "10 (register, grid only)",
+              "quote": "only about one in ten homes here is electrified",
+              "confidence": "high"
+            },
+            {
+              "field": "source",
+              "value": "grid",
+              "display": "Grid only counted",
+              "quote": "We count grid connections",
+              "confidence": "high"
+            }
+          ]
+        }
+      ],
+      "note": "Dark is not the same as no power. Off-grid solar is mostly invisible at 500 m, and missing from the register too."
+    },
+    {
+      "id": "lake-turkana",
+      "name": "Lake Turkana wind farm",
+      "country": "Kenya",
+      "coords": [
+        2.55,
+        36.78
+      ],
+      "reading": "built",
+      "passport": "optical",
+      "above": "Hundreds of turbines visible, construction complete",
+      "satellite": {
+        "delivery_year": {
+          "value": 2017,
+          "display": "2017",
+          "why": "Turbines appear complete in 2017 imagery, so the project looks operational from then"
+        }
+      },
+      "record": "Power could not reach the grid until the separate transmission line was finished, about a year after the turbines.",
+      "interviews": [
+        {
+          "id": "T1",
+          "who": "Former construction worker",
+          "profile": {
+            "gender": "man",
+            "age": "30s",
+            "disability": "no",
+            "group": "workers"
+          },
+          "offset": [
+            0.03,
+            0.03
+          ],
+          "text": "We finished putting up the turbines in 2017. Then we waited. The line to carry the power south was not ready, so the power had nowhere to go until 2018. People in town joked that they were the most expensive decorations in Kenya.",
+          "extracted": [
+            {
+              "field": "delivery_year",
+              "value": 2018,
+              "display": "2018",
+              "quote": "the power had nowhere to go until 2018",
+              "confidence": "high"
+            }
+          ]
+        },
+        {
+          "id": "T2",
+          "who": "Shopkeeper in a nearby town",
+          "profile": {
+            "gender": "woman",
+            "age": "40s",
+            "disability": "no",
+            "group": "workers"
+          },
+          "offset": [
+            0.05,
+            -0.04
+          ],
+          "text": "You can see the wind farm from the hill. But my shop runs on a diesel generator and a small solar panel. We were told the area would benefit. I think I pay more for power than people in Nairobi.",
+          "extracted": [
+            {
+              "field": "source",
+              "value": "generator",
+              "display": "Diesel and small solar",
+              "quote": "my shop runs on a diesel generator and a small solar panel",
+              "confidence": "high"
+            },
+            {
+              "field": "grid",
+              "value": "none",
+              "display": "Not from the wind farm",
+              "quote": "We were told the area would benefit",
+              "confidence": "medium"
+            }
+          ]
+        },
+        {
+          "id": "T3",
+          "who": "County energy officer",
+          "profile": {
+            "gender": "man",
+            "age": "50s",
+            "disability": "no",
+            "group": "officials"
+          },
+          "offset": [
+            -0.04,
+            0.01
+          ],
+          "text": "The project has been feeding the national grid since 2018. Whether nearby communities get that power is a separate question. That depends on the local distribution network, which is a different budget and a different agency.",
+          "extracted": [
+            {
+              "field": "delivery_year",
+              "value": 2018,
+              "display": "2018",
+              "quote": "feeding the national grid since 2018",
+              "confidence": "high"
+            },
+            {
+              "field": "grid",
+              "value": "national only",
+              "display": "National grid, not local",
+              "quote": "Whether nearby communities get that power is a separate question",
+              "confidence": "high"
+            }
+          ]
+        }
+      ],
+      "scopeNote": "The shopkeeper and the county officer do not contradict each other: one speaks about the national grid, the other about local access. The engine marks this as a difference of scope, not a conflict.",
+      "note": "Built is not delivering, and delivering nationally is not delivering locally."
+    },
+    {
+      "id": "kariba",
+      "name": "Lake Kariba",
+      "country": "Zambia and Zimbabwe",
+      "coords": [
+        -16.52,
+        28.76
+      ],
+      "reading": "low",
+      "passport": "optical",
+      "above": "Reservoir visibly low after the 2024 drought",
+      "satellite": {
+        "hours": {
+          "value": 5,
+          "display": "about 5",
+          "why": "A very low reservoir implies much less hydropower and long daily power cuts"
+        }
+      },
+      "record": "Low water cut hydropower output, and long daily power cuts followed in Zambia in 2024.",
+      "interviews": [
+        {
+          "id": "Z1",
+          "who": "Welder",
+          "profile": {
+            "gender": "man",
+            "age": "30s",
+            "disability": "no",
+            "group": "workers"
+          },
+          "offset": [
+            0.04,
+            0.03
+          ],
+          "text": "In 2024 we had power for about four hours a day, sometimes only at night. I bought a small generator but diesel ate my profit. In the end I closed in the afternoons and sent two workers home.",
+          "extracted": [
+            {
+              "field": "hours",
+              "value": 4,
+              "display": "4",
+              "quote": "power for about four hours a day",
+              "confidence": "high"
+            },
+            {
+              "field": "source",
+              "value": "grid",
+              "display": "Grid, with generator backup",
+              "quote": "I bought a small generator",
+              "confidence": "medium"
+            }
+          ]
+        },
+        {
+          "id": "Z2",
+          "who": "Nurse at a rural health post",
+          "profile": {
+            "gender": "woman",
+            "age": "40s",
+            "disability": "no",
+            "group": "services"
+          },
+          "offset": [
+            -0.03,
+            0.04
+          ],
+          "text": "The clinic had power maybe six hours a day. We kept vaccines cold with a solar fridge from a donor, otherwise we would have lost them. Deliveries at night were done with phone torches.",
+          "extracted": [
+            {
+              "field": "hours",
+              "value": 6,
+              "display": "6",
+              "quote": "The clinic had power maybe six hours a day",
+              "confidence": "high"
+            }
+          ]
+        },
+        {
+          "id": "Z3",
+          "who": "Utility customer service officer",
+          "profile": {
+            "gender": "woman",
+            "age": "30s",
+            "disability": "no",
+            "group": "officials"
+          },
+          "offset": [
+            0.0,
+            -0.05
+          ],
+          "text": "The load-shedding schedule gave most residential areas around five hours of supply a day. Some industrial customers got more because they had special arrangements.",
+          "extracted": [
+            {
+              "field": "hours",
+              "value": 5,
+              "display": "5",
+              "quote": "around five hours of supply a day",
+              "confidence": "high"
+            }
+          ]
+        }
+      ],
+      "note": "Sensor and voices agree. Agreement is recorded too, so the map does not only collect problems."
+    }
+  ],
+  "absences": [
+    {
+      "id": "kibera",
+      "name": "Kibera, Nairobi",
+      "country": "Kenya",
+      "coords": [
+        -1.313,
+        36.787
+      ],
+      "radius": 9000,
+      "passport": "optical",
+      "above": "Dense rooftops and narrow paths are visible in daytime imagery.",
+      "record": "Residents have mapped streets and services through community mapping projects.",
+      "interviews": [
+        {
+          "id": "B1",
+          "who": "Shopkeeper",
+          "profile": {
+            "gender": "man",
+            "age": "30s",
+            "disability": "no",
+            "group": "workers"
+          },
+          "offset": [
+            0.01,
+            0.01
+          ],
+          "text": "The paths here are narrow and they turn to mud in the rainy season. My neighbour's son uses a wheelchair and he mostly stays inside. To reach the clinic he has to be carried.",
+          "extracted": [
+            {
+              "field": "disability",
+              "value": "secondhand",
+              "display": "Yes, secondhand",
+              "quote": "My neighbour's son uses a wheelchair",
+              "confidence": "high"
+            }
+          ]
+        },
+        {
+          "id": "B2",
+          "who": "Youth group leader",
+          "profile": {
+            "gender": "woman",
+            "age": "20s",
+            "disability": "no",
+            "group": "services"
+          },
+          "offset": [
+            -0.01,
+            -0.01
+          ],
+          "text": "We mapped toilets, water points and clinics with our phones. But we never asked whether a person in a wheelchair could get to them. Nobody asked them.",
+          "extracted": [
+            {
+              "field": "disability",
+              "value": "secondhand",
+              "display": "Yes, secondhand",
+              "quote": "we never asked whether a person in a wheelchair could get to them",
+              "confidence": "high"
+            }
+          ]
+        }
+      ],
+      "note": "Disability comes up in every interview here, but always secondhand. No person with a disability has been interviewed. Whether a clinic or water point can actually be reached is not visible from above, and has not yet been asked."
+    },
+    {
+      "id": "turkana-pastoralists",
+      "name": "Pastoralist areas near Lake Turkana",
+      "country": "Kenya",
+      "coords": [
+        2.95,
+        36.85
+      ],
+      "radius": 20000,
+      "passport": "optical",
+      "above": "Sparse settlements and seasonal grazing land in imagery.",
+      "record": "",
+      "interviews": [],
+      "note": "No interviews yet with mobile pastoralist households about whether the wind farm changed their access to land or power."
+    }
+  ],
+  "meta": {
+    "title": "Blindspot Map",
+    "tag": "v0.1 proof of concept",
+    "subtitle": "Satellites see from above. Interviews hear from the ground. The engine turns interviews into data, sets them beside the satellite reading, and keeps every disagreement visible.",
+    "banner": "Demo data. Places and public facts are real and summarised. All 14 interviews are synthetic, written to illustrate the method. No real person is quoted.",
+    "link": {
+      "href": "timor-leste.html",
+      "label": "Use case: forest restoration monitoring in Timor-Leste"
+    },
+    "view": {
+      "center": [
+        1,
+        22
+      ],
+      "zoom": 3,
+      "detailZoom": 10
+    },
+    "defaultView": "interviews",
+    "extractionNote": "",
+    "basemap": "Satellite (Sentinel-2, 2024)",
+    "voiceNote": "Voices are synthetic, generated with Higgsfield (Seed Audio) from the transcript text.",
+    "overlays": [
+      {
+        "img": "img/nightlights.jpg",
+        "bounds": [
+          [
+            -36,
+            -20
+          ],
+          [
+            38,
+            55
+          ]
+        ],
+        "group": "Night lights 2016 (NASA)",
+        "z": 340,
+        "attribution": "Night lights: NASA Black Marble (VIIRS), via NASA GIBS"
+      },
+      {
+        "img": "img/niger.jpg",
+        "bounds": [
+          [
+            4.6,
+            6.1
+          ],
+          [
+            5.2,
+            6.7
+          ]
+        ],
+        "group": "Satellite close-ups (Sentinel-2, 2024)",
+        "z": 350,
+        "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"
+      },
+      {
+        "img": "img/kenya.jpg",
+        "bounds": [
+          [
+            -0.24,
+            33.99
+          ],
+          [
+            0.36,
+            34.59
+          ]
+        ],
+        "group": "Satellite close-ups (Sentinel-2, 2024)",
+        "z": 350,
+        "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"
+      },
+      {
+        "img": "img/turkana.jpg",
+        "bounds": [
+          [
+            2.2,
+            36.2
+          ],
+          [
+            3.3,
+            37.0
+          ]
+        ],
+        "group": "Satellite close-ups (Sentinel-2, 2024)",
+        "z": 350,
+        "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"
+      },
+      {
+        "img": "img/kariba.jpg",
+        "bounds": [
+          [
+            -17.0,
+            28.2
+          ],
+          [
+            -16.0,
+            29.3
+          ]
+        ],
+        "group": "Satellite close-ups (Sentinel-2, 2024)",
+        "z": 350,
+        "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"
+      },
+      {
+        "img": "img/kibera.jpg",
+        "bounds": [
+          [
+            -1.343,
+            36.75
+          ],
+          [
+            -1.283,
+            36.82
+          ]
+        ],
+        "group": "Satellite close-ups (Sentinel-2, 2024)",
+        "z": 350,
+        "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"
+      }
+    ]
+  },
+  "groups": {
+    "residents": {
+      "label": "Residents and households",
+      "color": "#993c1d"
+    },
+    "workers": {
+      "label": "Workers and small businesses",
+      "color": "#854f0b"
+    },
+    "officials": {
+      "label": "Officials and records",
+      "color": "#185fa5"
+    },
+    "services": {
+      "label": "Teachers, nurses, community leaders",
+      "color": "#1d9e75"
+    }
+  },
+  "coverage": [
+    {
+      "id": "pwd",
+      "label": "persons with disabilities",
+      "field": "disability",
+      "value": "yes",
+      "where": "all",
+      "why": "Whether services can be reached by everyone is not visible from above."
+    }
+  ],
+  "readings": {
+    "bright": {
+      "label": "Bright at night",
+      "fill": "#ef9f27",
+      "stroke": "#854f0b"
+    },
+    "dark": {
+      "label": "Dark at night",
+      "fill": "#444441",
+      "stroke": "#2c2c2a"
+    },
+    "built": {
+      "label": "Infrastructure built",
+      "fill": "#378add",
+      "stroke": "#0c447c"
+    },
+    "low": {
+      "label": "Reservoir low",
+      "fill": "#85b7eb",
+      "stroke": "#185fa5"
+    }
+  }
+}

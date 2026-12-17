@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blindspot Map — use case: forest restoration monitoring, Timor-Leste</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root {
+    --ink: #1f1f1d; --muted: #5f5e5a; --line: #e3e1d9; --paper: #fbfaf6; --card: #ffffff;
+    --measure: #185fa5; --measure-bg: #e6f1fb; --record: #444441; --record-bg: #efefea;
+    --conflict: #d85a30; --agree: #1d9e75; --absence: #888780;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  .app { display: grid; grid-template-rows: auto auto 1fr; height: 100%; }
+  header { padding: 12px 20px 10px; border-bottom: 1px solid var(--line); background: var(--card); display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  header a { font-size: 13px; color: var(--measure); white-space: nowrap; margin-top: 4px; }
+  .banner { background: #faeeda; color: #633806; font-size: 13px; padding: 7px 20px; border-bottom: 1px solid #fac775; line-height: 1.45; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 450px; min-height: 0; }
+  .mapwrap { position: relative; min-height: 0; }
+  #map { position: absolute; inset: 0; background: #dde7ee; }
+  .toggles { position: absolute; z-index: 1000; top: 12px; left: 56px; right: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .toggles button { font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 8px; border: 1px solid #c9c7bf; background: #fff; color: var(--ink); cursor: pointer; }
+  .toggles button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  aside { border-left: 1px solid var(--line); background: var(--card); overflow-y: auto; padding: 16px 18px 28px; }
+  aside h2 { font-size: 17px; margin: 0 0 2px; }
+  aside h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 0 6px; }
+  .hint { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 4px 0; }
+  .steps { font-size: 14px; line-height: 1.6; padding-left: 20px; margin: 8px 0; }
+  .passport { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; background: #fcfcfa; }
+  .passport b { font-size: 14px; }
+  .passport dl { display: grid; grid-template-columns: 82px 1fr; gap: 3px 8px; margin: 8px 0 0; font-size: 13px; }
+  .passport dt { color: var(--muted); } .passport dd { margin: 0; }
+  .claim { border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-size: 14px; line-height: 1.5; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; margin-right: 6px; vertical-align: 1px; color: #fff; }
+  .claim.measurement { background: var(--measure-bg); } .tag.measurement { background: var(--measure); }
+  .claim.record { background: var(--record-bg); } .tag.record { background: var(--record); }
+  .src { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .transcript { font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.7; background: #fcfbf7; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  mark { border-radius: 3px; padding: 0 2px; color: inherit; }
+  mark.flash { outline: 2px solid var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+  td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: #f6f5f0; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .conf { font-size: 11px; color: var(--muted); }
+  .ivbtn { display: block; width: 100%; text-align: left; font: inherit; font-size: 14px; padding: 9px 11px; margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+  .ivbtn:hover { border-color: #b4b2a9; }
+  .ivbtn small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .back { font: inherit; font-size: 13px; background: none; border: 0; color: var(--measure); cursor: pointer; padding: 0; margin-bottom: 8px; }
+  .flag { border: 1.5px solid var(--conflict); border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; line-height: 1.5; }
+  .flag.agree { border-color: var(--agree); } .flag.absence { border-color: var(--absence); border-style: dashed; }
+  .flag.scope { border-color: #7f77dd; } .flag.method { border-color: #ba7517; }
+  .flag strong { display: block; margin-bottom: 4px; }
+  .cmp { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; margin-top: 6px; }
+  .cmp .v { font-weight: 600; text-align: right; }
+  .cmp .q { grid-column: 1 / -1; color: var(--muted); font-size: 12px; font-style: italic; margin-bottom: 4px; }
+  .rel { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+  .rel.differs { background: #faece7; color: #712b13; } .rel.matches { background: #e1f5ee; color: #085041; }
+  .status { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; margin: 6px 0 2px; white-space: nowrap; }
+  .status.conflict { background: #faece7; color: #712b13; } .status.agree { background: #e1f5ee; color: #085041; } .status.absence, .status.nodata { background: #efefea; color: #444441; }
+  .add { margin-top: 16px; width: 100%; font: inherit; font-size: 14px; padding: 10px; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend { font-size: 13px; color: var(--muted); line-height: 1.9; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .bubble { background: #fff; border: 2px solid #993c1d; color: #993c1d; border-radius: 999px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .ind { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  .ind b { font-size: 14px; display: block; margin-bottom: 6px; }
+  .leaflet-tooltip.lbl { font-size: 12px; padding: 3px 7px; }
+  @media (max-width: 860px) {
+    header { flex-direction: column; gap: 4px; }
+    .main { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+    .toggles { left: 12px; top: auto; bottom: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1 id="title"></h1><p id="subtitle"></p></div>
+    <a id="otherlink" href="#"></a>
+  </header>
+  <div class="banner" id="banner"></div>
+  <div class="main">
+    <div class="mapwrap">
+      <div id="map" role="application" aria-label="Map of monitored sites"></div>
+      <div class="toggles" role="group" aria-label="Map views" id="toggles"></div>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+const REPO = "KwonTY94/blindspot-map";
+const DATA = {"meta": {"title": "Blindspot Map", "tag": "use case: forest restoration monitoring, Timor-Leste", "subtitle": "How a project management team could check a restoration project from above and from the ground, in one shared view.", "banner": "Hypothetical demo. Sites, targets and context come from the public KOICA tender for Forest Restoration and Sustainable Forest Management in Timor-Leste (2026 to 2033). Satellite readings, interviews and numbers are synthetic, imagined for a midline monitoring round in 2028. No real person is quoted. Site locations are approximate.", "link": {"href": "index.html", "label": "Back to the main demo"}, "view": {"center": [-8.53, 126.22], "zoom": 10, "detailZoom": 13}, "defaultView": "interviews", "extractionNote": "Interviews imagined as recorded in Tetum or Makasa'e and translated to English before extraction.", "basemap": "Satellite (Sentinel-2, 2024)", "voiceNote": "Voices are synthetic, generated with Higgsfield (Seed Audio) from the transcript text.", "overlays": [{"img": "img/manatuto.jpg", "bounds": [[-8.6, 125.97], [-8.46, 126.18]], "group": "Satellite close-ups (Sentinel-2, 2024)", "z": 350, "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"}, {"img": "img/caibada.jpg", "bounds": [[-8.54, 126.38], [-8.44, 126.48]], "group": "Satellite close-ups (Sentinel-2, 2024)", "z": 350, "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"}]}, "fields": {"survival": {"label": "Seedling survival", "unit": "%", "type": "number", "tolerance": 15}, "fuelwood_days": {"label": "Fuelwood trips to natural forest per week", "unit": "", "type": "number", "tolerance": 1}, "burned_ha": {"label": "Planted area burned", "unit": "ha", "type": "number", "tolerance": 5}, "seedlings": {"label": "Seedlings (count)", "unit": "", "type": "number", "tolerance": 5000}, "fire_cause": {"label": "Cause of fire", "type": "category", "compare": true}, "species_wanted": {"label": "Species the community asked for", "type": "category"}, "method": {"label": "How the number was measured", "type": "category"}, "grazing": {"label": "Livestock entering planted area", "type": "category"}}, "groups": {"women": {"label": "Women farmers", "color": "#993556"}, "community": {"label": "Community members and leaders", "color": "#993c1d"}, "youth": {"label": "Youth groups", "color": "#854f0b"}, "staff": {"label": "Project staff and forest guards", "color": "#185fa5"}, "herder": {"label": "Herders", "color": "#3b6d11"}}, "coverage": [{"id": "pwd", "label": "persons with disabilities", "field": "disability", "value": "yes", "where": "all", "why": "KOICA's human rights pledge for this tender names persons with disabilities among the vulnerable groups whose rights the contractor must protect."}, {"id": "herders", "label": "herders", "field": "group", "value": "herder", "where": ["maabat", "caibada"], "why": "Grazing and pasture burning are named as drivers of degradation at the dry-land sites, yet the people who graze there have not been asked."}], "readings": {"greener": {"label": "Greener since baseline (NDVI up)", "fill": "#639922", "stroke": "#27500a"}, "nochange": {"label": "No visible change", "fill": "#b4b2a9", "stroke": "#5f5e5a"}, "burn": {"label": "Burn scar detected", "fill": "#d85a30", "stroke": "#712b13"}, "built": {"label": "Construction visible", "fill": "#378add", "stroke": "#0c447c"}}, "passports": {"ndvi": {"name": "Vegetation index (Sentinel-2 NDVI, 10 m)", "rows": [["Pixel size", "10 m: a young seedling is far smaller than one pixel"], ["Timing", "about every 5 days; cloud in the wet season"], ["Assumes", "greener = more trees"], ["Misses", "seedlings under about 2 m, survival of individual trees, who planted what"], ["Confuses", "wet-season grass, crops and weeds with tree cover"]]}, "fire": {"name": "Burned area and fire hotspots (Sentinel-2 burn index, VIIRS active fire)", "rows": [["Pixel size", "10 m for burn scars; about 375 m for hotspots"], ["Timing", "daily hotspots; burn scars after the next clear image"], ["Assumes", "a scar inside the boundary = planted area lost"], ["Misses", "why the fire started and who lit it"], ["Confuses", "planned field burning with wildfire"]]}, "optical": {"name": "Daytime imagery (Sentinel-2, 10 m; drone where flown)", "rows": [["Pixel size", "10 m; a few centimetres for drone images"], ["Timing", "about every 5 days; drone flights on request"], ["Assumes", "a building that exists is a facility that works"], ["Misses", "water supply, staffing, where the output goes"], ["Confuses", "construction with operation"]]}}, "sites": [{"id": "sau", "name": "Sau, Manatuto", "country": "Community-led landscape restoration, 100 ha", "coords": [-8.535, 126.05], "reading": "greener", "passport": "ndvi", "above": "Vegetation index 15% higher than the 2026 baseline across the site", "satellite": {"survival": {"value": 80, "display": "about 80", "why": "A clear rise in greenness across the site is normally read as planting on track"}}, "record": "Target: 100 ha of community-led restoration with agroforestry buffer zones and fuelwood and fodder plots, so households rely less on the natural forest.", "interviews": [{"id": "S1", "who": "Woman farmer, women's model farm", "profile": {"gender": "woman", "age": "30s", "group": "women", "disability": "no"}, "offset": [0.006, -0.006], "text": "The hillside looks green after the rains, but a lot of that is grass and the maize in our agroforestry strips. Of the seedlings we planted on my family's plot, maybe half are still alive. The goats ate many of the others. I still walk to the old forest for firewood three days a week, because the fuelwood trees are too young to cut.", "extracted": [{"field": "survival", "value": 50, "display": "50", "quote": "maybe half are still alive", "confidence": "medium"}, {"field": "fuelwood_days", "value": 3, "display": "3 days", "quote": "firewood three days a week", "confidence": "high"}, {"field": "grazing", "value": "goats", "display": "Goats eat seedlings", "quote": "The goats ate many of the others", "confidence": "high"}], "audio": {"local": "audio/S1.wav", "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183326_2bf23420-8af6-41cb-a863-f0f7e606c34b.wav"}}, {"id": "S2", "who": "Field officer, local implementing partner", "profile": {"gender": "man", "age": "30s", "group": "staff", "disability": "no"}, "offset": [-0.006, 0.004], "text": "Our survival count in March showed 82 percent across the site. We count in sample plots that we can reach from the access road, because the upper slopes take a full day to walk.", "extracted": [{"field": "survival", "value": 82, "display": "82", "quote": "Our survival count in March showed 82 percent", "confidence": "high"}, {"field": "method", "value": "roadside sample plots", "display": "Sample plots near the access road", "quote": "sample plots that we can reach from the access road", "confidence": "high"}], "audio": {"local": "audio/S2.wav", "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183730_3a5b8721-666d-4244-b298-e2564eb488d4.wav"}}, {"id": "S3", "who": "Village chief (xefe suku)", "profile": {"gender": "man", "age": "50s", "group": "community", "disability": "no"}, "offset": [0.002, 0.008], "text": "Since the fuelwood plots were planted, people take much less from the forest. Maybe once a week now. The forest guard system is working and people respect the new rules.", "extracted": [{"field": "fuelwood_days", "value": 1, "display": "1 day", "quote": "Maybe once a week now", "confidence": "medium"}], "audio": {"local": "audio/S3.wav", "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183326_1b4dd836-df24-432d-8f7a-27c9f677a1a9.wav"}}], "methodNote": "The 82% figure comes from sample plots near the access road, where watering and protection are easiest. The engine flags this as a possible sampling bias, not as an error.", "note": "Greener is not the same as more trees. In the wet season, grass and crops raise the vegetation index too, and the only survival count comes from the easiest plots to reach."}, {"id": "maabat", "name": "Ma'abat, Manatuto", "country": "Dry degraded land restoration, 100 ha", "coords": [-8.53, 126.11], "reading": "nochange", "passport": "ndvi", "above": "No detectable change in vegetation since the 2026 baseline", "satellite": {"survival": {"value": 5, "display": "near 0", "why": "No change in greenness is normally read as planting failed"}}, "record": "Annual rainfall at some sites is below 600 mm, so vegetation cannot recover by natural regeneration alone. Fuelwood collection and grazing are the main pressures.", "interviews": [{"id": "M1", "who": "Forest guard", "profile": {"gender": "man", "age": "40s", "group": "staff", "disability": "no"}, "offset": [0.005, -0.006], "text": "From the road you see nothing, just brown. But if you walk the rows, about six in ten seedlings are alive. They are only knee-high. The dry season is long here and we watered by hand until October. Cattle come through the fence at night.", "extracted": [{"field": "survival", "value": 60, "display": "60", "quote": "about six in ten seedlings are alive", "confidence": "high"}, {"field": "grazing", "value": "cattle at night", "display": "Cattle enter at night", "quote": "Cattle come through the fence at night", "confidence": "high"}]}, {"id": "M2", "who": "Youth village nursery member", "profile": {"gender": "woman", "age": "20s", "group": "youth", "disability": "no"}, "offset": [-0.006, 0.005], "text": "We grew some of these seedlings in our village nursery. Most of the species we were given are for timber. People here asked for fruit trees and fodder trees for the dry season, because those help families now, not in twenty years.", "extracted": [{"field": "species_wanted", "value": "fruit and fodder", "display": "Fruit and fodder trees", "quote": "People here asked for fruit trees and fodder trees for the dry season", "confidence": "high"}]}], "note": "No change from above does not mean failure. Knee-high seedlings are far below what a 10 m pixel can show. The interviews also point to a demand mismatch on species, and to cattle, whose owners have not been heard."}, {"id": "caibada", "name": "Caibada Makasa'e, Baucau", "country": "Dry degraded land restoration, 50 ha", "coords": [-8.49, 126.43], "reading": "burn", "passport": "fire", "above": "Burn scar of about 12 ha inside the site after a fire in September 2028", "satellite": {"burned_ha": {"value": 12, "display": "about 12", "why": "Burn index change inside the site boundary after a hotspot was detected"}}, "record": "Repeated fires, strong winds and dry conditions are named as drivers of degradation. The project plans fire watch towers and a forest guard system.", "interviews": [{"id": "C1", "who": "Forest guard", "profile": {"gender": "man", "age": "30s", "group": "staff", "disability": "no"}, "offset": [0.005, -0.005], "text": "The fire in September started from the neighbouring field. Farmers burn to clear land before planting and the wind carried it up the slope. I think about ten hectares of the planting burned.", "extracted": [{"field": "burned_ha", "value": 10, "display": "about 10", "quote": "about ten hectares of the planting burned", "confidence": "medium"}, {"field": "fire_cause", "value": "field clearing", "display": "Field clearing by farmers", "quote": "Farmers burn to clear land before planting", "confidence": "medium"}]}, {"id": "C2", "who": "Farmer", "profile": {"gender": "man", "age": "50s", "group": "community", "disability": "no"}, "offset": [-0.005, 0.005], "text": "It was not the farmers. Herders burn the dry grass so new grass grows for the cattle. The fire came down from the top of the hill, not up from the fields. Half of the new trees are gone.", "extracted": [{"field": "fire_cause", "value": "pasture burning", "display": "Pasture burning by herders", "quote": "Herders burn the dry grass so new grass grows for the cattle", "confidence": "medium"}, {"field": "burned_ha", "value": 25, "display": "about 25", "quote": "Half of the new trees are gone", "confidence": "low"}]}, {"id": "C3", "who": "Woman farmer", "profile": {"gender": "woman", "age": "40s", "group": "women", "disability": "no"}, "offset": [0.0, 0.008], "text": "Every dry season someone burns. If the fire tower had a person in it every afternoon, we would see the smoke earlier. Now the tower is empty most days.", "extracted": [{"field": "method", "value": "tower unstaffed", "display": "Fire tower mostly unstaffed", "quote": "Now the tower is empty most days", "confidence": "medium"}]}], "note": "The satellite sees the fire, not its cause. The guard and the farmer blame different groups, and the herders they point to have not been asked."}, {"id": "aiteas", "name": "Aiteas, Manatuto", "country": "National nursery centre, 2.5 ha", "coords": [-8.56, 126.01], "reading": "built", "passport": "optical", "above": "Nursery beds, shade houses and water tank visible in drone and satellite imagery", "satellite": {"seedlings": {"value": 40000, "display": "40000", "why": "A complete, operating facility is normally read as meeting its annual target"}}, "record": "Target: about 40,000 quality seedlings a year, with an operating manual and on-the-job training for forestry staff.", "interviews": [{"id": "A1", "who": "Nursery manager", "profile": {"gender": "man", "age": "40s", "group": "staff", "disability": "no"}, "offset": [0.004, -0.004], "text": "This year we produced about 40,000 seedlings, which meets the target. Water is our biggest problem in the dry months, because the borehole is not enough for all the beds.", "extracted": [{"field": "seedlings", "value": 40000, "display": "40000", "quote": "we produced about 40,000 seedlings", "confidence": "high"}]}, {"id": "A2", "who": "Youth nursery coordinator, Sau", "profile": {"gender": "man", "age": "20s", "group": "youth", "disability": "no"}, "offset": [-0.004, 0.004], "text": "We were told our villages would get seedlings from the national nursery for home gardens. This season we received about 12,000. The rest went by truck to the restoration sites.", "extracted": [{"field": "method", "value": "received by villages", "display": "Seedlings received by villages (12,000)", "quote": "This season we received about 12,000", "confidence": "medium"}]}], "scopeNote": "The nursery manager counts seedlings produced; the youth coordinator counts seedlings that reached village home gardens. Both can be true. The engine records a difference of scope, not a conflict, and suggests tracking distribution as a separate indicator.", "note": "Built and producing: imagery and interviews agree on output. Where the seedlings go is a separate question the satellite cannot answer."}], "absences": [{"id": "uplands", "name": "Upland grazing land above Ma'abat", "country": "Outside the project boundary", "coords": [-8.57, 126.15], "radius": 3500, "passport": "ndvi", "above": "Open grassland and scattered trees; seasonal burn scars in most years.", "record": "", "interviews": [], "note": "Cattle and fires reach the planted sites from here, but nobody who grazes or burns this land has been interviewed."}], "indicators": [{"name": "Seedling survival (target 70% or more)", "field": "survival", "sites": ["sau", "maabat"]}, {"name": "Less fuelwood taken from natural forest", "field": "fuelwood_days", "sites": ["sau"]}, {"name": "Planted area lost to fire", "field": "burned_ha", "sites": ["caibada"]}, {"name": "Nursery output (target 40,000 a year)", "field": "seedlings", "sites": ["aiteas"]}]};
+
+const META = DATA.meta;
+const FIELDS = DATA.fields;
+const NUMERIC = Object.keys(FIELDS).filter(k => FIELDS[k].type === "number");
+const COMPARE_CAT = Object.keys(FIELDS).filter(k => FIELDS[k].type === "category" && FIELDS[k].compare);
+const PALETTE = ["#fac775", "#9fe1cb", "#cecbf6", "#b5d4f4", "#f4c0d1", "#c0dd97", "#f5c4b3", "#d3d1c7"];
+const FIELD_COLORS = {}; Object.keys(FIELDS).forEach((k, i) => FIELD_COLORS[k] = PALETTE[i % PALETTE.length]);
+const ALL = DATA.sites.concat(DATA.absences);
+
+function esc(t) { const d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
+function fieldLabel(f) { return FIELDS[f].label; }
+function unit(f) { const u = FIELDS[f].unit; return !u ? "" : u === "%" ? "%" : " " + u; }
+function fmt(f, display) {
+  if (!NUMERIC.includes(f)) return display;
+  const m = String(display).match(/^((?:about\s+|near\s+)?)([\d.]+\+?)((?:\s*to\s*[\d.]+)?)(.*)$/);
+  if (!m) return display;
+  let num = m[2];
+  if (/^\d{5,}$/.test(num)) num = Number(num).toLocaleString("en-US");
+  return m[1] + num + m[3] + unit(f) + m[4];
+}
+
+/* ---------- Engine: computed from the extracted data, never averaged ---------- */
+
+function valuesFor(site, field) {
+  const out = [];
+  if (site.satellite && site.satellite[field]) {
+    const s = site.satellite[field];
+    out.push({ kind: "satellite", label: "Satellite (implied)", value: s.value, display: s.display, quote: s.why });
+  }
+  site.interviews.forEach(iv => iv.extracted.filter(e => e.field === field).forEach(e => {
+    out.push({ kind: "interview", label: iv.who + " (" + iv.id + ")", value: e.value, display: e.display, quote: "\u201c" + e.quote + "\u201d", id: iv.id });
+  }));
+  return out;
+}
+
+function coverageFor(site) {
+  return (DATA.coverage || []).filter(c => c.where === "all" ? DATA.sites.includes(site) : c.where.includes(site.id)).map(c => {
+    const n = site.interviews.filter(iv => String(iv.profile[c.field]) === c.value).length;
+    return Object.assign({}, c, { count: n });
+  });
+}
+
+function analyse(site) {
+  const satVsVoice = [], voiceVsVoice = [], agreements = [];
+  NUMERIC.forEach(f => {
+    const vals = valuesFor(site, f);
+    const sat = vals.find(v => v.kind === "satellite");
+    const voices = vals.filter(v => v.kind === "interview");
+    const tol = FIELDS[f].tolerance;
+    if (voices.length >= 2) {
+      const nums = voices.map(v => v.value);
+      const spread = Math.max(...nums) - Math.min(...nums);
+      if (spread > tol) voiceVsVoice.push({ field: f, spread, items: voices.slice().sort((a, b) => b.value - a.value) });
+    }
+    if (sat && voices.length) {
+      const marked = voices.map(v => Object.assign({}, v, { rel: Math.abs(v.value - sat.value) > tol ? "differs" : "matches" }));
+      const nums = voices.map(v => v.value);
+      const entry = { field: f, sat, min: Math.min(...nums), max: Math.max(...nums), items: [sat].concat(marked), differ: marked.filter(v => v.rel === "differs").length };
+      if (entry.differ) satVsVoice.push(entry); else agreements.push(entry);
+    }
+  });
+  COMPARE_CAT.forEach(f => {
+    const voices = valuesFor(site, f).filter(v => v.kind === "interview");
+    const distinct = new Set(voices.map(v => String(v.value).toLowerCase()));
+    if (distinct.size > 1) voiceVsVoice.push({ field: f, categorical: true, items: voices });
+  });
+  const cov = coverageFor(site);
+  const missing = cov.filter(c => c.count === 0);
+  const heard = site.interviews.length;
+  const women = site.interviews.filter(iv => iv.profile.gender === "woman").length;
+  const nConf = satVsVoice.length + voiceVsVoice.length;
+  const status = heard === 0 ? "absence" : nConf ? "conflict" : "agree";
+  return { satVsVoice, voiceVsVoice, agreements, heard, women, cov, missing, nConf, status };
+}
+
+/* ---------- Map ---------- */
+
+const map = L.map("map", { zoomControl: true, worldCopyJump: true, minZoom: 2 }).setView(META.view.center, META.view.zoom);
+fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json").then(r => r.json()).then(world => {
+  const land = topojson.feature(world, world.objects.countries);
+  land.features = land.features.filter(f => !["242", "010", "643"].includes(String(f.id)));
+  if (!map.getPane("land")) map.createPane("land").style.zIndex = 150;
+  L.geoJSON(land, { pane: "land", style: { color: "#b9b6ab", weight: 0.6, fillColor: "#f4f2ec", fillOpacity: 1 }, interactive: false }).addTo(map);
+}).catch(() => {});
+const BASE = {
+  "Satellite (Sentinel-2, 2024)": L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg", {
+    attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless - https://s2maps.eu</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024)', maxNativeZoom: 15, maxZoom: 18 }),
+  "Night lights (NASA Black Marble)": L.tileLayer("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png", {
+    attribution: 'Night lights: <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a>, VIIRS Black Marble', maxNativeZoom: 8, maxZoom: 18 }),
+  "Street map": L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { attribution: "&copy; OpenStreetMap contributors &copy; CARTO", subdomains: "abcd", maxZoom: 18 })
+};
+(BASE[META.basemap] || BASE["Satellite (Sentinel-2, 2024)"]).addTo(map);
+const OVERLAYS = {}; const SEEN_ATTR = new Set();
+(META.overlays || []).forEach(o => {
+  const pane = "ov" + o.z;
+  if (!map.getPane(pane)) map.createPane(pane).style.zIndex = o.z;
+  const first = !SEEN_ATTR.has(o.attribution); SEEN_ATTR.add(o.attribution);
+  (OVERLAYS[o.group] = OVERLAYS[o.group] || L.layerGroup().addTo(map)).addLayer(L.imageOverlay(o.img, o.bounds, first ? { pane, attribution: o.attribution } : { pane }));
+});
+L.control.layers(BASE, OVERLAYS, { position: "topright", collapsed: true }).addTo(map);
+
+const layers = { above: L.layerGroup(), interviews: L.layerGroup(), conflicts: L.layerGroup(), blind: L.layerGroup() };
+const VIEW_LAYER = { above: "above", interviews: "interviews", conflicts: "conflicts", blind: "blind", indicators: "conflicts" };
+
+DATA.sites.forEach(s => {
+  const r = DATA.readings[s.reading];
+  L.circleMarker(s.coords, { radius: 10, weight: 1.5, fillOpacity: 0.9, fillColor: r.fill, color: r.stroke })
+    .bindTooltip(s.name + ": " + s.above, { className: "lbl" }).on("click", () => showAbove(s)).addTo(layers.above);
+  const a = analyse(s);
+  const col = a.status === "agree" ? "#1d9e75" : "#d85a30";
+  L.circleMarker(s.coords, { radius: 11, weight: 2, color: col, fillColor: col, fillOpacity: 0.85 })
+    .bindTooltip(s.name + (a.status === "agree" ? ": sources agree" : ": " + a.nConf + " conflict(s) found"), { className: "lbl" })
+    .on("click", () => showConflicts(s)).addTo(layers.conflicts);
+  if (a.missing.length) {
+    L.circleMarker(s.coords, { radius: 10, color: "#993556", weight: 1.5, dashArray: "3 3", fillColor: "#fbeaf0", fillOpacity: 1 })
+      .bindTooltip(s.name + ": not heard: " + a.missing.map(m => m.label).join(", "), { className: "lbl" }).on("click", () => showBlind(s)).addTo(layers.blind);
+  }
+});
+
+ALL.forEach(s => {
+  if (!s.interviews.length) return;
+  const icon = L.divIcon({ className: "", html: '<div class="bubble" style="width:30px;height:30px">' + s.interviews.length + "</div>", iconSize: [30, 30], iconAnchor: [15, 15] });
+  L.marker(s.coords, { icon, keyboard: true, title: s.name + ": " + s.interviews.length + " interviews" })
+    .bindTooltip(s.name + ": " + s.interviews.length + " interviews. Click to zoom in.", { className: "lbl" })
+    .on("click", () => { map.flyTo(s.coords, META.view.detailZoom, { duration: 0.8 }); showSiteInterviews(s); }).addTo(layers.interviews);
+  s.interviews.forEach(iv => {
+    const g = DATA.groups[iv.profile.group];
+    L.circleMarker([s.coords[0] + iv.offset[0], s.coords[1] + iv.offset[1]], { radius: 7, weight: 2, color: "#fff", fillColor: g ? g.color : "#993c1d", fillOpacity: 1 })
+      .bindTooltip(iv.id + ": " + iv.who, { className: "lbl" }).on("click", () => { panel.dataset.site = s.id; showInterview(s, iv); }).addTo(layers.interviews);
+  });
+});
+
+DATA.absences.forEach(a => {
+  L.circle(a.coords, { radius: a.radius, color: "#5f5e5a", weight: 1.5, dashArray: "5 5", fillColor: "#888780", fillOpacity: 0.25 })
+    .bindTooltip(a.name + ": not yet asked", { className: "lbl" }).on("click", () => showBlind(a)).addTo(layers.blind);
+  L.circleMarker(a.coords, { radius: 10, color: "#5f5e5a", weight: 1.5, dashArray: "3 3", fillColor: "#fff", fillOpacity: 1 })
+    .bindTooltip(a.name + ": not yet asked", { className: "lbl" }).on("click", () => showBlind(a)).addTo(layers.blind);
+});
+
+/* ---------- Panel ---------- */
+
+const panel = document.getElementById("panel");
+let currentView = META.defaultView || "interviews";
+
+function passportHTML(key) {
+  const p = DATA.passports[key];
+  return '<div class="passport"><b>' + esc(p.name) + "</b><dl>" + p.rows.map(r => "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>").join("") + "</dl></div>";
+}
+function claim(tag, label, text, src) { return '<div class="claim ' + tag + '"><span class="tag ' + tag + '">' + label + "</span>" + esc(text) + '<span class="src">' + esc(src) + "</span></div>"; }
+function addButton(name) { return '<button class="add" data-place="' + esc(name) + '">Add an interview or correction for this place</button><p class="note">Opens a pre-filled GitHub issue. Contributions are reviewed before they appear on the map.</p>'; }
+function dotLegend(entries) { return '<div class="legend">' + entries.map(e => '<span class="dot" style="background:' + e[0] + (e[2] ? ";border:1.5px dashed " + e[2] : "") + '"></span>' + esc(e[1])).join("<br>") + "</div>"; }
+function heardLine(a) {
+  let t = a.heard + (a.heard === 1 ? " interview" : " interviews") + " \u00b7 " + a.women + (a.women === 1 ? " woman" : " women");
+  a.cov.forEach(c => { t += " \u00b7 " + c.count + " " + c.label; });
+  return t;
+}
+
+function intro() {
+  const sets = ALL.filter(s => s.interviews.length);
+  const t = {
+    above: '<h2>1. From above</h2><p class="hint">What satellites report on their own. Colour shows the reading, not the truth. Every sensor carries a data passport: what it can and cannot see.</p>' +
+      dotLegend(Object.values(DATA.readings).map(r => [r.fill, r.label])) +
+      "<h3>Data passports</h3>" + Object.keys(DATA.passports).map(passportHTML).join(""),
+    interviews: '<h2>2. From interviews</h2><p class="hint">What the satellite cannot see. The engine reads each transcript and pulls out facts and numbers, each linked to the exact sentence it came from.</p>' +
+      '<ol class="steps"><li>Click a bubble to zoom in and list its interviews</li><li>Open an interview to read the transcript</li><li>Highlighted sentences are what the engine extracted</li><li>Then switch to <b>3. Conflicts</b></li></ol>' +
+      (META.extractionNote ? '<p class="note">' + esc(META.extractionNote) + "</p>" : "") +
+      "<h3>Who is speaking</h3>" + dotLegend(Object.values(DATA.groups).map(g => [g.color, g.label])) +
+      "<h3>Interview sets</h3>" + sets.map(s => '<button class="ivbtn" data-site="' + s.id + '">' + esc(s.name) + "<small>" + s.interviews.length + " interviews \u00b7 " + esc(s.country) + "</small></button>").join(""),
+    conflicts: '<h2>3. Conflicts</h2><p class="hint">The engine compares what interviews say with what the satellite implies, and with each other. It never averages a conflict away: every source stays visible, with its evidence.</p>' +
+      dotLegend([["#d85a30", "Conflict found"], ["#1d9e75", "Sources agree"]]) +
+      "<h3>Sites</h3>" + DATA.sites.map(s => { const a = analyse(s); return '<button class="ivbtn" data-conf="' + s.id + '">' + esc(s.name) + "<small>" + (a.status === "agree" ? "Sources agree" : a.nConf + " conflict(s) found") + "</small></button>"; }).join(""),
+    blind: '<h2>4. Blind spots</h2><p class="hint">Who has not been heard. Grey zones have no interviews at all. Pink rings mark sites where the engine checked who was interviewed and found a group missing.</p>' +
+      dotLegend([["#cccccc", "No interviews yet", "#5f5e5a"], ["#fbeaf0", "A group is missing from the interviews", "#993556"]]) +
+      "<h3>Coverage checks</h3>" + (DATA.coverage || []).map(c => '<div class="claim record"><span class="tag record">Check</span>Were ' + esc(c.label) + " interviewed?" + '<span class="src">' + esc(c.why) + "</span></div>").join(""),
+    indicators: '<h2>5. Project indicators</h2><p class="hint">The same evidence, organised the way a project management team reports it: one row per indicator, satellite and interviews side by side, with a status the team can act on.</p>' + indicatorsHTML()
+  }[currentView];
+  panel.innerHTML = t;
+}
+
+function indicatorsHTML() {
+  if (!DATA.indicators) return "";
+  return DATA.indicators.map(ind => {
+    const rows = ind.sites.map(id => {
+      const s = DATA.sites.find(x => x.id === id);
+      const vals = valuesFor(s, ind.field);
+      const sat = vals.find(v => v.kind === "satellite");
+      const voices = vals.filter(v => v.kind === "interview");
+      const a = analyse(s);
+      const conflicted = a.satVsVoice.some(c => c.field === ind.field) || a.voiceVsVoice.some(c => c.field === ind.field);
+      const st = !voices.length ? ["nodata", "No interviews"] : conflicted ? ["conflict", "Check on the ground"] : ["agree", "Consistent"];
+      const voiceTxt = voices.length ? voices.map(v => fmt(ind.field, v.display)).join(" / ") : "none";
+      return '<tr class="click" data-conf="' + s.id + '"><td><b>' + esc(s.name) + "</b></td><td>" + esc(sat ? fmt(ind.field, sat.display) : "n/a") + "</td><td>" + esc(voiceTxt) + '</td><td><span class="status ' + st[0] + '">' + st[1] + "</span></td></tr>";
+    }).join("");
+    return '<div class="ind"><b>' + esc(ind.name) + "</b><table><thead><tr><th>Site</th><th>From above</th><th>From interviews</th><th>Status</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+  }).join("") + '<p class="note">Click a row for the evidence behind it.</p>';
+}
+
+function showAbove(s) {
+  panel.innerHTML = "<h2>" + esc(s.name) + '</h2><div class="hint">' + esc(s.country) + "</div>" +
+    "<h3>What the satellite reports</h3>" + claim("measurement", "Measurement", s.above, DATA.passports[s.passport].name) +
+    (s.record ? claim("record", "Record", s.record, "Public record, summarised") : "") +
+    "<h3>Data passport</h3>" + passportHTML(s.passport) +
+    '<p class="hint">Switch to <b>2. From interviews</b> to hear what the satellite cannot see here.</p>';
+}
+
+function siteTable(s) {
+  const fields = Object.keys(FIELDS).filter(f => s.interviews.some(iv => iv.extracted.some(e => e.field === f)));
+  let h = "<table><thead><tr><th>Interview</th>" + fields.map(f => "<th>" + esc(fieldLabel(f)) + "</th>").join("") + "</tr></thead><tbody>";
+  s.interviews.forEach(iv => {
+    h += '<tr class="click" data-iv="' + iv.id + '"><td><b>' + iv.id + "</b> " + esc(iv.who) + "</td>" + fields.map(f => {
+      const e = iv.extracted.find(x => x.field === f);
+      return "<td>" + (e ? esc(fmt(f, e.display)) : '<span class="conf">not said</span>') + "</td>";
+    }).join("") + "</tr>";
+  });
+  return h + "</tbody></table>";
+}
+
+function showSiteInterviews(s) {
+  const a = analyse(s);
+  panel.dataset.site = s.id;
+  panel.innerHTML = '<button class="back" data-go="intro">\u2190 All interview sets</button>' +
+    "<h2>" + esc(s.name) + '</h2><div class="hint">' + esc(s.country) + " \u00b7 " + s.interviews.length + " interviews</div>" +
+    "<h3>What the engine extracted</h3>" + siteTable(s) +
+    '<p class="note">Click a row to read the transcript and see the evidence.</p>' +
+    "<h3>Interviews</h3>" + s.interviews.map(iv => { const g = DATA.groups[iv.profile.group]; return '<button class="ivbtn" data-iv="' + iv.id + '"><span class="dot" style="background:' + (g ? g.color : "#999") + '"></span>' + iv.id + " \u00b7 " + esc(iv.who) + "<small>" + esc(iv.profile.gender + ", " + iv.profile.age) + (iv.audio ? " \u00b7 \u25b6 audio" : "") + "</small></button>"; }).join("") +
+    (DATA.sites.includes(s) ? '<button class="ivbtn" data-conf="' + s.id + '">See these set against the satellite<small>' + (a.status === "agree" ? "Sources agree" : a.nConf + " conflict(s) found") + "</small></button>" : "");
+}
+
+function highlight(text, extracted) {
+  const ranges = [];
+  extracted.forEach((e, i) => { const at = text.indexOf(e.quote); if (at >= 0) ranges.push({ at, end: at + e.quote.length, i, f: e.field }); });
+  ranges.sort((a, b) => a.at - b.at);
+  let out = "", pos = 0;
+  ranges.forEach(r => { if (r.at < pos) return; out += esc(text.slice(pos, r.at)) + '<mark id="m' + r.i + '" style="background:' + FIELD_COLORS[r.f] + '">' + esc(text.slice(r.at, r.end)) + "</mark>"; pos = r.end; });
+  return out + esc(text.slice(pos));
+}
+
+function showInterview(s, iv) {
+  const g = DATA.groups[iv.profile.group];
+  panel.innerHTML = '<button class="back" data-go="site" data-site="' + s.id + '">\u2190 ' + esc(s.name) + "</button>" +
+    "<h2>" + iv.id + " \u00b7 " + esc(iv.who) + '</h2><div class="hint">' + esc(s.name) + " \u00b7 " + esc(iv.profile.gender + ", " + iv.profile.age) + (g ? " \u00b7 " + esc(g.label) : "") + " \u00b7 synthetic interview</div>" +
+    (iv.audio ? "<h3>Listen</h3>" + '<audio controls preload="none" style="width:100%"><source src="' + esc(iv.audio.local) + '" type="audio/wav"><source src="' + esc(iv.audio.remote) + '" type="audio/wav"></audio><p class="note">' + esc(META.voiceNote || "Synthetic voice.") + ' <a href="' + esc(iv.audio.remote) + '" target="_blank" rel="noopener">Open audio in a new tab \u2197</a></p>' : "") + "<h3>Transcript</h3>" + '<div class="transcript">' + highlight(iv.text, iv.extracted) + "</div>" +
+    "<h3>Extracted by the engine</h3><table><thead><tr><th>Field</th><th>Value</th><th>Confidence</th></tr></thead><tbody>" +
+    iv.extracted.map((e, i) => '<tr class="click" data-mark="m' + i + '"><td><span class="sw" style="background:' + FIELD_COLORS[e.field] + '"></span>' + esc(fieldLabel(e.field)) + "</td><td>" + esc(fmt(e.field, e.display)) + '</td><td class="conf">' + esc(e.confidence) + "</td></tr>").join("") +
+    "</tbody></table>" +
+    '<p class="note">Each value is tagged as testimony and linked to the exact sentence it came from. Click a row to find it in the transcript. In this demo the extraction was done by an LLM following the prompt in the repository, then checked by hand.</p>' + addButton(s.name);
+}
+
+function cmpBlock(items, f) {
+  return '<div class="cmp">' + items.map(v => "<span>" + esc(v.label) + (v.rel ? ' <span class="rel ' + v.rel + '">' + (v.rel === "differs" ? "differs from satellite" : "matches satellite") + "</span>" : "") + '</span><span class="v">' + esc(fmt(f, v.display)) + '</span><span class="q">' + esc(v.quote) + "</span>").join("") + "</div>";
+}
+
+function showConflicts(s) {
+  const a = analyse(s);
+  let h = "<h2>" + esc(s.name) + '</h2><div class="hint">' + esc(s.country) + "</div>" +
+    '<span class="status ' + a.status + '">' + (a.status === "agree" ? "Sources agree" : a.nConf + " conflict(s) found") + "</span>";
+  a.satVsVoice.forEach(c => {
+    h += '<div class="flag"><strong>Satellite vs interviews: ' + esc(fieldLabel(c.field)) + "</strong>Read from above, this looks like " + esc(fmt(c.field, c.sat.display)) + ". " +
+      (c.min === c.max ? "The interview puts it at " + esc(fmt(c.field, String(c.min))) : "The interviews range from " + esc(fmt(c.field, String(c.min))) + " to " + esc(fmt(c.field, String(c.max)))) +
+      ". " + c.differ + " of " + (c.items.length - 1) + " differ from the satellite." + cmpBlock(c.items, c.field) + "</div>";
+  });
+  a.voiceVsVoice.forEach(c => {
+    h += '<div class="flag"><strong>Interview vs interview: ' + esc(fieldLabel(c.field)) + "</strong>" +
+      (c.categorical ? "The people interviewed give different answers." : "The people interviewed differ by " + esc(fmt(c.field, String(c.spread))) + ".") +
+      " All answers are kept; none is averaged away." + cmpBlock(c.items, c.field) + "</div>";
+  });
+  a.agreements.forEach(c => {
+    h += '<div class="flag agree"><strong>Agreement: ' + esc(fieldLabel(c.field)) + "</strong>The satellite and the interviews tell the same story." + cmpBlock(c.items, c.field) + "</div>";
+  });
+  if (s.methodNote) h += '<div class="flag method"><strong>Method check</strong>' + esc(s.methodNote) + "</div>";
+  if (s.scopeNote) h += '<div class="flag scope"><strong>Different scope, not a conflict</strong>' + esc(s.scopeNote) + "</div>";
+  h += "<h3>What this means</h3>" + claim("record", "Record", s.record, "Public record, summarised") +
+    '<p class="hint" style="color:var(--ink)">' + esc(s.note) + "</p>" +
+    "<h3>Who was heard</h3>" + '<p class="hint">' + heardLine(a) + "</p>" +
+    a.missing.map(m => '<div class="flag absence"><strong>Blind spot: no ' + esc(m.label) + " interviewed</strong>" + esc(m.why) + "</div>").join("") +
+    '<button class="ivbtn" data-site="' + s.id + '">Read the ' + a.heard + " interviews behind this<small>Transcripts with highlighted evidence</small></button>";
+  panel.innerHTML = h;
+}
+
+function showBlind(s) {
+  const a = analyse(s);
+  let h = "<h2>" + esc(s.name) + '</h2><div class="hint">' + esc(s.country) + "</div>" + '<span class="status absence">Blind spot</span>' +
+    "<h3>What is known from above</h3>" + claim("measurement", "Measurement", s.above, DATA.passports[s.passport].name) +
+    (s.record ? claim("record", "Record", s.record, "Public record, summarised") : "") +
+    "<h3>Who was heard</h3>" + '<p class="hint">' + heardLine(a) + "</p>";
+  if (DATA.absences.includes(s)) h += '<div class="flag absence"><strong>Engine: absence recorded</strong>' + esc(s.note) + "</div>";
+  a.missing.forEach(m => { h += '<div class="flag absence"><strong>Engine: no ' + esc(m.label) + " interviewed</strong>" + esc(m.why) + "</div>"; });
+  const mentions = s.interviews.filter(iv => iv.extracted.some(e => e.field === "disability")).length;
+  if (mentions) h += '<p class="hint">Disability is mentioned secondhand in ' + mentions + " of " + a.heard + " interviews.</p>";
+  if (a.heard) h += '<button class="ivbtn" data-site="' + s.id + '">Read the ' + a.heard + " interviews<small>Transcripts with highlighted evidence</small></button>";
+  panel.innerHTML = h + "<h3>Data passport</h3>" + passportHTML(s.passport) + addButton(s.name);
+}
+
+panel.addEventListener("click", e => {
+  const back = e.target.closest(".back");
+  if (back) { if (back.dataset.go === "site") showSiteInterviews(ALL.find(s => s.id === back.dataset.site)); else intro(); return; }
+  const confEl = e.target.closest("[data-conf]");
+  if (confEl) { const s = DATA.sites.find(x => x.id === confEl.dataset.conf); if (currentView !== "conflicts" && currentView !== "indicators") setView("conflicts", true); showConflicts(s); return; }
+  const siteBtn = e.target.closest(".ivbtn[data-site]");
+  if (siteBtn) { const s = ALL.find(x => x.id === siteBtn.dataset.site); if (currentView !== "interviews") setView("interviews", true); map.flyTo(s.coords, META.view.detailZoom, { duration: 0.8 }); showSiteInterviews(s); return; }
+  const ivEl = e.target.closest("[data-iv]");
+  if (ivEl) { const s = ALL.find(x => x.id === panel.dataset.site); showInterview(s, s.interviews.find(i => i.id === ivEl.dataset.iv)); return; }
+  const row = e.target.closest("[data-mark]");
+  if (row) { const m = document.getElementById(row.dataset.mark); if (m) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.classList.add("flash"); setTimeout(() => m.classList.remove("flash"), 1400); } return; }
+  const add = e.target.closest(".add");
+  if (add) {
+    const place = add.dataset.place;
+    if (REPO.startsWith("your-github-username")) { add.nextElementSibling.textContent = "Set REPO at the top of the script to your GitHub repository to enable contributions."; return; }
+    const body = "Place: " + place + "\n\nWhat kind of contribution is this? (choose one)\n- [ ] Interview transcript or testimony\n- [ ] Measurement (a number from a sensor or survey)\n- [ ] Interpretation (what I think it means)\n- [ ] Correction\n\nYour contribution:\n\nSource or how you know:\n\nDid the person consent to publication? (yes / anonymised only / no)\n";
+    window.open("https://github.com/" + REPO + "/issues/new?title=" + encodeURIComponent("Contribution: " + place) + "&body=" + encodeURIComponent(body), "_blank", "noopener");
+  }
+});
+
+/* ---------- Views ---------- */
+
+const VIEWS = [["above", "1. From above"], ["interviews", "2. From interviews"], ["conflicts", "3. Conflicts"], ["blind", "4. Blind spots"]];
+if (DATA.indicators) VIEWS.push(["indicators", "5. Project indicators"]);
+const toggles = document.getElementById("toggles");
+VIEWS.forEach(([v, label]) => { const b = document.createElement("button"); b.dataset.view = v; b.textContent = label; b.addEventListener("click", () => setView(v)); toggles.appendChild(b); });
+
+function setView(v, keepPanel) {
+  currentView = v;
+  const want = VIEW_LAYER[v];
+  Object.entries(layers).forEach(([k, g]) => { if (k === want) g.addTo(map); else map.removeLayer(g); });
+  toggles.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+  if (!keepPanel) { if (map.getZoom() > META.view.zoom + 1) map.flyTo(META.view.center, META.view.zoom, { duration: 0.6 }); intro(); }
+}
+
+document.getElementById("title").innerHTML = esc(META.title) + ' <span style="font-weight:400;color:var(--muted)">' + esc(META.tag) + "</span>";
+document.getElementById("subtitle").textContent = META.subtitle;
+document.getElementById("banner").textContent = META.banner;
+const ol = document.getElementById("otherlink");
+if (META.link) { ol.href = META.link.href; ol.textContent = META.link.label + " \u2192"; } else ol.remove();
+setView(currentView);
+</script>
+</body>
+</html>

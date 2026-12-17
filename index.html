@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blindspot Map — v0.1 proof of concept</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root {
+    --ink: #1f1f1d; --muted: #5f5e5a; --line: #e3e1d9; --paper: #fbfaf6; --card: #ffffff;
+    --measure: #185fa5; --measure-bg: #e6f1fb; --record: #444441; --record-bg: #efefea;
+    --conflict: #d85a30; --agree: #1d9e75; --absence: #888780;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  .app { display: grid; grid-template-rows: auto auto 1fr; height: 100%; }
+  header { padding: 12px 20px 10px; border-bottom: 1px solid var(--line); background: var(--card); display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  header a { font-size: 13px; color: var(--measure); white-space: nowrap; margin-top: 4px; }
+  .banner { background: #faeeda; color: #633806; font-size: 13px; padding: 7px 20px; border-bottom: 1px solid #fac775; line-height: 1.45; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 450px; min-height: 0; }
+  .mapwrap { position: relative; min-height: 0; }
+  #map { position: absolute; inset: 0; background: #dde7ee; }
+  .toggles { position: absolute; z-index: 1000; top: 12px; left: 56px; right: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .toggles button { font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 8px; border: 1px solid #c9c7bf; background: #fff; color: var(--ink); cursor: pointer; }
+  .toggles button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  aside { border-left: 1px solid var(--line); background: var(--card); overflow-y: auto; padding: 16px 18px 28px; }
+  aside h2 { font-size: 17px; margin: 0 0 2px; }
+  aside h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 0 6px; }
+  .hint { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 4px 0; }
+  .steps { font-size: 14px; line-height: 1.6; padding-left: 20px; margin: 8px 0; }
+  .passport { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; background: #fcfcfa; }
+  .passport b { font-size: 14px; }
+  .passport dl { display: grid; grid-template-columns: 82px 1fr; gap: 3px 8px; margin: 8px 0 0; font-size: 13px; }
+  .passport dt { color: var(--muted); } .passport dd { margin: 0; }
+  .claim { border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-size: 14px; line-height: 1.5; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; margin-right: 6px; vertical-align: 1px; color: #fff; }
+  .claim.measurement { background: var(--measure-bg); } .tag.measurement { background: var(--measure); }
+  .claim.record { background: var(--record-bg); } .tag.record { background: var(--record); }
+  .src { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .transcript { font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.7; background: #fcfbf7; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  mark { border-radius: 3px; padding: 0 2px; color: inherit; }
+  mark.flash { outline: 2px solid var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: bottom; }
+  td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: #f6f5f0; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .conf { font-size: 11px; color: var(--muted); }
+  .ivbtn { display: block; width: 100%; text-align: left; font: inherit; font-size: 14px; padding: 9px 11px; margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+  .ivbtn:hover { border-color: #b4b2a9; }
+  .ivbtn small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .back { font: inherit; font-size: 13px; background: none; border: 0; color: var(--measure); cursor: pointer; padding: 0; margin-bottom: 8px; }
+  .flag { border: 1.5px solid var(--conflict); border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; line-height: 1.5; }
+  .flag.agree { border-color: var(--agree); } .flag.absence { border-color: var(--absence); border-style: dashed; }
+  .flag.scope { border-color: #7f77dd; } .flag.method { border-color: #ba7517; }
+  .flag strong { display: block; margin-bottom: 4px; }
+  .cmp { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; margin-top: 6px; }
+  .cmp .v { font-weight: 600; text-align: right; }
+  .cmp .q { grid-column: 1 / -1; color: var(--muted); font-size: 12px; font-style: italic; margin-bottom: 4px; }
+  .rel { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+  .rel.differs { background: #faece7; color: #712b13; } .rel.matches { background: #e1f5ee; color: #085041; }
+  .status { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; margin: 6px 0 2px; white-space: nowrap; }
+  .status.conflict { background: #faece7; color: #712b13; } .status.agree { background: #e1f5ee; color: #085041; } .status.absence, .status.nodata { background: #efefea; color: #444441; }
+  .add { margin-top: 16px; width: 100%; font: inherit; font-size: 14px; padding: 10px; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend { font-size: 13px; color: var(--muted); line-height: 1.9; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .bubble { background: #fff; border: 2px solid #993c1d; color: #993c1d; border-radius: 999px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .ind { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  .ind b { font-size: 14px; display: block; margin-bottom: 6px; }
+  .leaflet-tooltip.lbl { font-size: 12px; padding: 3px 7px; }
+  @media (max-width: 860px) {
+    header { flex-direction: column; gap: 4px; }
+    .main { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+    .toggles { left: 12px; top: auto; bottom: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1 id="title"></h1><p id="subtitle"></p></div>
+    <a id="otherlink" href="#"></a>
+  </header>
+  <div class="banner" id="banner"></div>
+  <div class="main">
+    <div class="mapwrap">
+      <div id="map" role="application" aria-label="Map of monitored sites"></div>
+      <div class="toggles" role="group" aria-label="Map views" id="toggles"></div>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+const REPO = "KwonTY94/blindspot-map";
+const DATA = {"fields": {"hours": {"label": "Hours of power per day", "unit": "h/day", "tolerance": 3, "type": "number"}, "access_share": {"label": "Share of households with power", "unit": "%", "tolerance": 25, "type": "number"}, "delivery_year": {"label": "Year power first delivered", "unit": "", "tolerance": 0, "type": "number"}, "source": {"label": "Main power source", "type": "category"}, "grid": {"label": "Grid connection in practice", "type": "category"}, "disability": {"label": "Mentions disability", "type": "category"}}, "passports": {"viirs": {"name": "Night lights (VIIRS Day/Night Band)", "rows": [["Pixel size", "about 500 m: a small village can fall inside one pixel"], ["Timing", "about 1:30 am overpass; monthly composites"], ["Assumes", "light at night = electricity or economic activity"], ["Misses", "dim household solar, homes with power only in the evening, cloudy months"], ["Confuses", "gas flares, fires and mines with electrified homes"]]}, "optical": {"name": "Daytime imagery (Sentinel-2, 10 m)", "rows": [["Pixel size", "10 m: buildings, turbines and reservoirs are visible"], ["Timing", "about every 5 days, if no cloud"], ["Assumes", "a structure that is built is a structure that works"], ["Misses", "who uses it, who can reach it, whether it delivers"], ["Confuses", "construction progress with service delivery"]]}}, "sites": [{"id": "niger-delta", "name": "Niger Delta", "country": "Nigeria", "coords": [4.9, 6.4], "reading": "bright", "passport": "viirs", "above": "Among the brightest night lights in the region", "satellite": {"hours": {"value": 12, "display": "12+", "why": "Bright, steady night lights are normally read as reliable grid supply"}}, "record": "Much of this light comes from gas flaring at oil facilities, which satellites detect as heat and light.", "interviews": [{"id": "N1", "who": "Resident", "profile": {"gender": "woman", "age": "40s", "disability": "no", "group": "residents"}, "offset": [0.03, -0.03], "text": "We live maybe one kilometre from the flare. At night it is so bright that children play outside by its light. But that is not our light. There is no electricity pole in this village, and nothing has come from the grid for years. My husband runs a small generator for about three hours in the evening, when we can afford fuel. Fuel costs us around 15,000 naira a month. The soot from the flare also spoils the fish we dry.", "extracted": [{"field": "hours", "value": 3, "display": "3", "quote": "for about three hours in the evening", "confidence": "high"}, {"field": "source", "value": "generator", "display": "Generator", "quote": "My husband runs a small generator", "confidence": "high"}, {"field": "grid", "value": "none", "display": "None", "quote": "nothing has come from the grid for years", "confidence": "high"}], "audio": {"local": "audio/N1.wav", "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183424_9c2b0df9-8118-4de8-869f-43b27b0189db.wav"}}, {"id": "N2", "who": "Local government officer", "profile": {"gender": "man", "age": "50s", "disability": "no", "group": "officials"}, "offset": [-0.03, 0.02], "text": "On paper this ward is connected. The line was built in 2009 and our records show about twelve hours of grid supply a day. That is the figure we report upwards. The transformer was vandalised some time ago and I am not sure it was ever replaced. I have not been out there myself this year.", "extracted": [{"field": "hours", "value": 12, "display": "12 (official records)", "quote": "our records show about twelve hours of grid supply a day", "confidence": "medium"}, {"field": "source", "value": "grid", "display": "Grid (on paper)", "quote": "On paper this ward is connected", "confidence": "medium"}, {"field": "grid", "value": "uncertain", "display": "Uncertain", "quote": "I am not sure it was ever replaced", "confidence": "low"}], "audio": {"local": "audio/N2.wav", "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183511_52a191ac-dc6b-457b-968e-556d0ea25739.wav"}}, {"id": "N3", "who": "Youth leader", "profile": {"gender": "man", "age": "20s", "disability": "no", "group": "services"}, "offset": [0.0, 0.04], "text": "There is a community generator that a company donated. When it works it runs from seven in the evening to midnight, so five hours. But it has been broken for two months now. The people who used to sell cold drinks have stopped. Young people go to the town to charge phones.", "extracted": [{"field": "hours", "value": 5, "display": "5 (when working)", "quote": "runs from seven in the evening to midnight, so five hours", "confidence": "high"}, {"field": "source", "value": "generator", "display": "Community generator", "quote": "a community generator that a company donated", "confidence": "high"}], "audio": {"local": "audio/N3.wav", "remote": "https://d8j0ntlcm91z4.cloudfront.net/user_3LqKBfCn9k732YTo3SyioTECrYU/hf_20261217_183623_e8400328-254a-4cd5-a00c-aea99d0cd07b.wav"}}], "note": "Light is not electricity. The brightest pixels may sit next to households with no power at all."}, {"id": "western-kenya", "name": "Rural western Kenya", "country": "Kenya", "coords": [0.06, 34.29], "reading": "dark", "passport": "viirs", "above": "Mostly dark at night", "satellite": {"hours": {"value": 0, "display": "0", "why": "Dark pixels are normally read as no electricity"}, "access_share": {"value": 5, "display": "about 5", "why": "Few lit pixels outside towns"}}, "record": "Kenya has one of the largest markets for pay-as-you-go solar home systems.", "interviews": [{"id": "K1", "who": "Farmer", "profile": {"gender": "man", "age": "50s", "disability": "no", "group": "residents"}, "offset": [0.03, 0.02], "text": "We are not on the grid. The power line passes along the main road, two kilometres away, but connecting costs too much. Since 2019 we pay for a solar kit by phone, about fifty shillings a day. It gives us three lights, a radio and phone charging every evening, maybe five or six hours.", "extracted": [{"field": "hours", "value": 5.5, "display": "5 to 6", "quote": "every evening, maybe five or six hours", "confidence": "high"}, {"field": "source", "value": "solar", "display": "Solar home system", "quote": "we pay for a solar kit by phone", "confidence": "high"}, {"field": "grid", "value": "none", "display": "None", "quote": "We are not on the grid", "confidence": "high"}]}, {"id": "K2", "who": "Primary school teacher", "profile": {"gender": "woman", "age": "30s", "disability": "no", "group": "services"}, "offset": [-0.02, -0.03], "text": "Most families near the school have a small solar panel now. I would say seven out of ten. The children can do homework at night, which was not possible before. The school itself has no power, so the computers we were given stay in their boxes.", "extracted": [{"field": "access_share", "value": 70, "display": "70", "quote": "I would say seven out of ten", "confidence": "medium"}, {"field": "source", "value": "solar", "display": "Solar home system", "quote": "have a small solar panel now", "confidence": "high"}]}, {"id": "K3", "who": "Assistant chief (local administration)", "profile": {"gender": "man", "age": "40s", "disability": "no", "group": "officials"}, "offset": [0.0, -0.05], "text": "According to our register, only about one in ten homes here is electrified. We count grid connections, because that is what the form asks for. Solar panels are not on the form, so they are not in the register.", "extracted": [{"field": "access_share", "value": 10, "display": "10 (register, grid only)", "quote": "only about one in ten homes here is electrified", "confidence": "high"}, {"field": "source", "value": "grid", "display": "Grid only counted", "quote": "We count grid connections", "confidence": "high"}]}], "note": "Dark is not the same as no power. Off-grid solar is mostly invisible at 500 m, and missing from the register too."}, {"id": "lake-turkana", "name": "Lake Turkana wind farm", "country": "Kenya", "coords": [2.55, 36.78], "reading": "built", "passport": "optical", "above": "Hundreds of turbines visible, construction complete", "satellite": {"delivery_year": {"value": 2017, "display": "2017", "why": "Turbines appear complete in 2017 imagery, so the project looks operational from then"}}, "record": "Power could not reach the grid until the separate transmission line was finished, about a year after the turbines.", "interviews": [{"id": "T1", "who": "Former construction worker", "profile": {"gender": "man", "age": "30s", "disability": "no", "group": "workers"}, "offset": [0.03, 0.03], "text": "We finished putting up the turbines in 2017. Then we waited. The line to carry the power south was not ready, so the power had nowhere to go until 2018. People in town joked that they were the most expensive decorations in Kenya.", "extracted": [{"field": "delivery_year", "value": 2018, "display": "2018", "quote": "the power had nowhere to go until 2018", "confidence": "high"}]}, {"id": "T2", "who": "Shopkeeper in a nearby town", "profile": {"gender": "woman", "age": "40s", "disability": "no", "group": "workers"}, "offset": [0.05, -0.04], "text": "You can see the wind farm from the hill. But my shop runs on a diesel generator and a small solar panel. We were told the area would benefit. I think I pay more for power than people in Nairobi.", "extracted": [{"field": "source", "value": "generator", "display": "Diesel and small solar", "quote": "my shop runs on a diesel generator and a small solar panel", "confidence": "high"}, {"field": "grid", "value": "none", "display": "Not from the wind farm", "quote": "We were told the area would benefit", "confidence": "medium"}]}, {"id": "T3", "who": "County energy officer", "profile": {"gender": "man", "age": "50s", "disability": "no", "group": "officials"}, "offset": [-0.04, 0.01], "text": "The project has been feeding the national grid since 2018. Whether nearby communities get that power is a separate question. That depends on the local distribution network, which is a different budget and a different agency.", "extracted": [{"field": "delivery_year", "value": 2018, "display": "2018", "quote": "feeding the national grid since 2018", "confidence": "high"}, {"field": "grid", "value": "national only", "display": "National grid, not local", "quote": "Whether nearby communities get that power is a separate question", "confidence": "high"}]}], "scopeNote": "The shopkeeper and the county officer do not contradict each other: one speaks about the national grid, the other about local access. The engine marks this as a difference of scope, not a conflict.", "note": "Built is not delivering, and delivering nationally is not delivering locally."}, {"id": "kariba", "name": "Lake Kariba", "country": "Zambia and Zimbabwe", "coords": [-16.52, 28.76], "reading": "low", "passport": "optical", "above": "Reservoir visibly low after the 2024 drought", "satellite": {"hours": {"value": 5, "display": "about 5", "why": "A very low reservoir implies much less hydropower and long daily power cuts"}}, "record": "Low water cut hydropower output, and long daily power cuts followed in Zambia in 2024.", "interviews": [{"id": "Z1", "who": "Welder", "profile": {"gender": "man", "age": "30s", "disability": "no", "group": "workers"}, "offset": [0.04, 0.03], "text": "In 2024 we had power for about four hours a day, sometimes only at night. I bought a small generator but diesel ate my profit. In the end I closed in the afternoons and sent two workers home.", "extracted": [{"field": "hours", "value": 4, "display": "4", "quote": "power for about four hours a day", "confidence": "high"}, {"field": "source", "value": "grid", "display": "Grid, with generator backup", "quote": "I bought a small generator", "confidence": "medium"}]}, {"id": "Z2", "who": "Nurse at a rural health post", "profile": {"gender": "woman", "age": "40s", "disability": "no", "group": "services"}, "offset": [-0.03, 0.04], "text": "The clinic had power maybe six hours a day. We kept vaccines cold with a solar fridge from a donor, otherwise we would have lost them. Deliveries at night were done with phone torches.", "extracted": [{"field": "hours", "value": 6, "display": "6", "quote": "The clinic had power maybe six hours a day", "confidence": "high"}]}, {"id": "Z3", "who": "Utility customer service officer", "profile": {"gender": "woman", "age": "30s", "disability": "no", "group": "officials"}, "offset": [0.0, -0.05], "text": "The load-shedding schedule gave most residential areas around five hours of supply a day. Some industrial customers got more because they had special arrangements.", "extracted": [{"field": "hours", "value": 5, "display": "5", "quote": "around five hours of supply a day", "confidence": "high"}]}], "note": "Sensor and voices agree. Agreement is recorded too, so the map does not only collect problems."}], "absences": [{"id": "kibera", "name": "Kibera, Nairobi", "country": "Kenya", "coords": [-1.313, 36.787], "radius": 9000, "passport": "optical", "above": "Dense rooftops and narrow paths are visible in daytime imagery.", "record": "Residents have mapped streets and services through community mapping projects.", "interviews": [{"id": "B1", "who": "Shopkeeper", "profile": {"gender": "man", "age": "30s", "disability": "no", "group": "workers"}, "offset": [0.01, 0.01], "text": "The paths here are narrow and they turn to mud in the rainy season. My neighbour's son uses a wheelchair and he mostly stays inside. To reach the clinic he has to be carried.", "extracted": [{"field": "disability", "value": "secondhand", "display": "Yes, secondhand", "quote": "My neighbour's son uses a wheelchair", "confidence": "high"}]}, {"id": "B2", "who": "Youth group leader", "profile": {"gender": "woman", "age": "20s", "disability": "no", "group": "services"}, "offset": [-0.01, -0.01], "text": "We mapped toilets, water points and clinics with our phones. But we never asked whether a person in a wheelchair could get to them. Nobody asked them.", "extracted": [{"field": "disability", "value": "secondhand", "display": "Yes, secondhand", "quote": "we never asked whether a person in a wheelchair could get to them", "confidence": "high"}]}], "note": "Disability comes up in every interview here, but always secondhand. No person with a disability has been interviewed. Whether a clinic or water point can actually be reached is not visible from above, and has not yet been asked."}, {"id": "turkana-pastoralists", "name": "Pastoralist areas near Lake Turkana", "country": "Kenya", "coords": [2.95, 36.85], "radius": 20000, "passport": "optical", "above": "Sparse settlements and seasonal grazing land in imagery.", "record": "", "interviews": [], "note": "No interviews yet with mobile pastoralist households about whether the wind farm changed their access to land or power."}], "meta": {"title": "Blindspot Map", "tag": "v0.1 proof of concept", "subtitle": "Satellites see from above. Interviews hear from the ground. The engine turns interviews into data, sets them beside the satellite reading, and keeps every disagreement visible.", "banner": "Demo data. Places and public facts are real and summarised. All 14 interviews are synthetic, written to illustrate the method. No real person is quoted.", "link": {"href": "timor-leste.html", "label": "Use case: forest restoration monitoring in Timor-Leste"}, "view": {"center": [1, 22], "zoom": 3, "detailZoom": 10}, "defaultView": "interviews", "extractionNote": "", "basemap": "Satellite (Sentinel-2, 2024)", "voiceNote": "Voices are synthetic, generated with Higgsfield (Seed Audio) from the transcript text.", "overlays": [{"img": "img/nightlights.jpg", "bounds": [[-36, -20], [38, 55]], "group": "Night lights 2016 (NASA)", "z": 340, "attribution": "Night lights: NASA Black Marble (VIIRS), via NASA GIBS"}, {"img": "img/niger.jpg", "bounds": [[4.6, 6.1], [5.2, 6.7]], "group": "Satellite close-ups (Sentinel-2, 2024)", "z": 350, "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"}, {"img": "img/kenya.jpg", "bounds": [[-0.24, 33.99], [0.36, 34.59]], "group": "Satellite close-ups (Sentinel-2, 2024)", "z": 350, "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"}, {"img": "img/turkana.jpg", "bounds": [[2.2, 36.2], [3.3, 37.0]], "group": "Satellite close-ups (Sentinel-2, 2024)", "z": 350, "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"}, {"img": "img/kariba.jpg", "bounds": [[-17.0, 28.2], [-16.0, 29.3]], "group": "Satellite close-ups (Sentinel-2, 2024)", "z": 350, "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"}, {"img": "img/kibera.jpg", "bounds": [[-1.343, 36.75], [-1.283, 36.82]], "group": "Satellite close-ups (Sentinel-2, 2024)", "z": 350, "attribution": "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)"}]}, "groups": {"residents": {"label": "Residents and households", "color": "#993c1d"}, "workers": {"label": "Workers and small businesses", "color": "#854f0b"}, "officials": {"label": "Officials and records", "color": "#185fa5"}, "services": {"label": "Teachers, nurses, community leaders", "color": "#1d9e75"}}, "coverage": [{"id": "pwd", "label": "persons with disabilities", "field": "disability", "value": "yes", "where": "all", "why": "Whether services can be reached by everyone is not visible from above."}], "readings": {"bright": {"label": "Bright at night", "fill": "#ef9f27", "stroke": "#854f0b"}, "dark": {"label": "Dark at night", "fill": "#444441", "stroke": "#2c2c2a"}, "built": {"label": "Infrastructure built", "fill": "#378add", "stroke": "#0c447c"}, "low": {"label": "Reservoir low", "fill": "#85b7eb", "stroke": "#185fa5"}}};
+
+const META = DATA.meta;
+const FIELDS = DATA.fields;
+const NUMERIC = Object.keys(FIELDS).filter(k => FIELDS[k].type === "number");
+const COMPARE_CAT = Object.keys(FIELDS).filter(k => FIELDS[k].type === "category" && FIELDS[k].compare);
+const PALETTE = ["#fac775", "#9fe1cb", "#cecbf6", "#b5d4f4", "#f4c0d1", "#c0dd97", "#f5c4b3", "#d3d1c7"];
+const FIELD_COLORS = {}; Object.keys(FIELDS).forEach((k, i) => FIELD_COLORS[k] = PALETTE[i % PALETTE.length]);
+const ALL = DATA.sites.concat(DATA.absences);
+
+function esc(t) { const d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
+function fieldLabel(f) { return FIELDS[f].label; }
+function unit(f) { const u = FIELDS[f].unit; return !u ? "" : u === "%" ? "%" : " " + u; }
+function fmt(f, display) {
+  if (!NUMERIC.includes(f)) return display;
+  const m = String(display).match(/^((?:about\s+|near\s+)?)([\d.]+\+?)((?:\s*to\s*[\d.]+)?)(.*)$/);
+  if (!m) return display;
+  let num = m[2];
+  if (/^\d{5,}$/.test(num)) num = Number(num).toLocaleString("en-US");
+  return m[1] + num + m[3] + unit(f) + m[4];
+}
+
+/* ---------- Engine: computed from the extracted data, never averaged ---------- */
+
+function valuesFor(site, field) {
+  const out = [];
+  if (site.satellite && site.satellite[field]) {
+    const s = site.satellite[field];
+    out.push({ kind: "satellite", label: "Satellite (implied)", value: s.value, display: s.display, quote: s.why });
+  }
+  site.interviews.forEach(iv => iv.extracted.filter(e => e.field === field).forEach(e => {
+    out.push({ kind: "interview", label: iv.who + " (" + iv.id + ")", value: e.value, display: e.display, quote: "\u201c" + e.quote + "\u201d", id: iv.id });
+  }));
+  return out;
+}
+
+function coverageFor(site) {
+  return (DATA.coverage || []).filter(c => c.where === "all" ? DATA.sites.includes(site) : c.where.includes(site.id)).map(c => {
+    const n = site.interviews.filter(iv => String(iv.profile[c.field]) === c.value).length;
+    return Object.assign({}, c, { count: n });
+  });
+}
+
+function analyse(site) {
+  const satVsVoice = [], voiceVsVoice = [], agreements = [];
+  NUMERIC.forEach(f => {
+    const vals = valuesFor(site, f);
+    const sat = vals.find(v => v.kind === "satellite");
+    const voices = vals.filter(v => v.kind === "interview");
+    const tol = FIELDS[f].tolerance;
+    if (voices.length >= 2) {
+      const nums = voices.map(v => v.value);
+      const spread = Math.max(...nums) - Math.min(...nums);
+      if (spread > tol) voiceVsVoice.push({ field: f, spread, items: voices.slice().sort((a, b) => b.value - a.value) });
+    }
+    if (sat && voices.length) {
+      const marked = voices.map(v => Object.assign({}, v, { rel: Math.abs(v.value - sat.value) > tol ? "differs" : "matches" }));
+      const nums = voices.map(v => v.value);
+      const entry = { field: f, sat, min: Math.min(...nums), max: Math.max(...nums), items: [sat].concat(marked), differ: marked.filter(v => v.rel === "differs").length };
+      if (entry.differ) satVsVoice.push(entry); else agreements.push(entry);
+    }
+  });
+  COMPARE_CAT.forEach(f => {
+    const voices = valuesFor(site, f).filter(v => v.kind === "interview");
+    const distinct = new Set(voices.map(v => String(v.value).toLowerCase()));
+    if (distinct.size > 1) voiceVsVoice.push({ field: f, categorical: true, items: voices });
+  });
+  const cov = coverageFor(site);
+  const missing = cov.filter(c => c.count === 0);
+  const heard = site.interviews.length;
+  const women = site.interviews.filter(iv => iv.profile.gender === "woman").length;
+  const nConf = satVsVoice.length + voiceVsVoice.length;
+  const status = heard === 0 ? "absence" : nConf ? "conflict" : "agree";
+  return { satVsVoice, voiceVsVoice, agreements, heard, women, cov, missing, nConf, status };
+}
+
+/* ---------- Map ---------- */
+
+const map = L.map("map", { zoomControl: true, worldCopyJump: true, minZoom: 2 }).setView(META.view.center, META.view.zoom);
+fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json").then(r => r.json()).then(world => {
+  const land = topojson.feature(world, world.objects.countries);
+  land.features = land.features.filter(f => !["242", "010", "643"].includes(String(f.id)));
+  if (!map.getPane("land")) map.createPane("land").style.zIndex = 150;
+  L.geoJSON(land, { pane: "land", style: { color: "#b9b6ab", weight: 0.6, fillColor: "#f4f2ec", fillOpacity: 1 }, interactive: false }).addTo(map);
+}).catch(() => {});
+const BASE = {
+  "Satellite (Sentinel-2, 2024)": L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg", {
+    attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless - https://s2maps.eu</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2024)', maxNativeZoom: 15, maxZoom: 18 }),
+  "Night lights (NASA Black Marble)": L.tileLayer("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png", {
+    attribution: 'Night lights: <a href="https://earthdata.nasa.gov/gibs">NASA GIBS</a>, VIIRS Black Marble', maxNativeZoom: 8, maxZoom: 18 }),
+  "Street map": L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { attribution: "&copy; OpenStreetMap contributors &copy; CARTO", subdomains: "abcd", maxZoom: 18 })
+};
+(BASE[META.basemap] || BASE["Satellite (Sentinel-2, 2024)"]).addTo(map);
+const OVERLAYS = {}; const SEEN_ATTR = new Set();
+(META.overlays || []).forEach(o => {
+  const pane = "ov" + o.z;
+  if (!map.getPane(pane)) map.createPane(pane).style.zIndex = o.z;
+  const first = !SEEN_ATTR.has(o.attribution); SEEN_ATTR.add(o.attribution);
+  (OVERLAYS[o.group] = OVERLAYS[o.group] || L.layerGroup().addTo(map)).addLayer(L.imageOverlay(o.img, o.bounds, first ? { pane, attribution: o.attribution } : { pane }));
+});
+L.control.layers(BASE, OVERLAYS, { position: "topright", collapsed: true }).addTo(map);
+
+const layers = { above: L.layerGroup(), interviews: L.layerGroup(), conflicts: L.layerGroup(), blind: L.layerGroup() };
+const VIEW_LAYER = { above: "above", interviews: "interviews", conflicts: "conflicts", blind: "blind", indicators: "conflicts" };
+
+DATA.sites.forEach(s => {
+  const r = DATA.readings[s.reading];
+  L.circleMarker(s.coords, { radius: 10, weight: 1.5, fillOpacity: 0.9, fillColor: r.fill, color: r.stroke })
+    .bindTooltip(s.name + ": " + s.above, { className: "lbl" }).on("click", () => showAbove(s)).addTo(layers.above);
+  const a = analyse(s);
+  const col = a.status === "agree" ? "#1d9e75" : "#d85a30";
+  L.circleMarker(s.coords, { radius: 11, weight: 2, color: col, fillColor: col, fillOpacity: 0.85 })
+    .bindTooltip(s.name + (a.status === "agree" ? ": sources agree" : ": " + a.nConf + " conflict(s) found"), { className: "lbl" })
+    .on("click", () => showConflicts(s)).addTo(layers.conflicts);
+  if (a.missing.length) {
+    L.circleMarker(s.coords, { radius: 10, color: "#993556", weight: 1.5, dashArray: "3 3", fillColor: "#fbeaf0", fillOpacity: 1 })
+      .bindTooltip(s.name + ": not heard: " + a.missing.map(m => m.label).join(", "), { className: "lbl" }).on("click", () => showBlind(s)).addTo(layers.blind);
+  }
+});
+
+ALL.forEach(s => {
+  if (!s.interviews.length) return;
+  const icon = L.divIcon({ className: "", html: '<div class="bubble" style="width:30px;height:30px">' + s.interviews.length + "</div>", iconSize: [30, 30], iconAnchor: [15, 15] });
+  L.marker(s.coords, { icon, keyboard: true, title: s.name + ": " + s.interviews.length + " interviews" })
+    .bindTooltip(s.name + ": " + s.interviews.length + " interviews. Click to zoom in.", { className: "lbl" })
+    .on("click", () => { map.flyTo(s.coords, META.view.detailZoom, { duration: 0.8 }); showSiteInterviews(s); }).addTo(layers.interviews);
+  s.interviews.forEach(iv => {
+    const g = DATA.groups[iv.profile.group];
+    L.circleMarker([s.coords[0] + iv.offset[0], s.coords[1] + iv.offset[1]], { radius: 7, weight: 2, color: "#fff", fillColor: g ? g.color : "#993c1d", fillOpacity: 1 })
+      .bindTooltip(iv.id + ": " + iv.who, { className: "lbl" }).on("click", () => { panel.dataset.site = s.id; showInterview(s, iv); }).addTo(layers.interviews);
+  });
+});
+
+DATA.absences.forEach(a => {
+  L.circle(a.coords, { radius: a.radius, color: "#5f5e5a", weight: 1.5, dashArray: "5 5", fillColor: "#888780", fillOpacity: 0.25 })
+    .bindTooltip(a.name + ": not yet asked", { className: "lbl" }).on("click", () => showBlind(a)).addTo(layers.blind);
+  L.circleMarker(a.coords, { radius: 10, color: "#5f5e5a", weight: 1.5, dashArray: "3 3", fillColor: "#fff", fillOpacity: 1 })
+    .bindTooltip(a.name + ": not yet asked", { className: "lbl" }).on("click", () => showBlind(a)).addTo(layers.blind);
+});
+
+/* ---------- Panel ---------- */
+
+const panel = document.getElementById("panel");
+let currentView = META.defaultView || "interviews";
+
+function passportHTML(key) {
+  const p = DATA.passports[key];
+  return '<div class="passport"><b>' + esc(p.name) + "</b><dl>" + p.rows.map(r => "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>").join("") + "</dl></div>";
+}
+function claim(tag, label, text, src) { return '<div class="claim ' + tag + '"><span class="tag ' + tag + '">' + label + "</span>" + esc(text) + '<span class="src">' + esc(src) + "</span></div>"; }
+function addButton(name) { return '<button class="add" data-place="' + esc(name) + '">Add an interview or correction for this place</button><p class="note">Opens a pre-filled GitHub issue. Contributions are reviewed before they appear on the map.</p>'; }
+function dotLegend(entries) { return '<div class="legend">' + entries.map(e => '<span class="dot" style="background:' + e[0] + (e[2] ? ";border:1.5px dashed " + e[2] : "") + '"></span>' + esc(e[1])).join("<br>") + "</div>"; }
+function heardLine(a) {
+  let t = a.heard + (a.heard === 1 ? " interview" : " interviews") + " \u00b7 " + a.women + (a.women === 1 ? " woman" : " women");
+  a.cov.forEach(c => { t += " \u00b7 " + c.count + " " + c.label; });
+  return t;
+}
+
+function intro() {
+  const sets = ALL.filter(s => s.interviews.length);
+  const t = {
+    above: '<h2>1. From above</h2><p class="hint">What satellites report on their own. Colour shows the reading, not the truth. Every sensor carries a data passport: what it can and cannot see.</p>' +
+      dotLegend(Object.values(DATA.readings).map(r => [r.fill, r.label])) +
+      "<h3>Data passports</h3>" + Object.keys(DATA.passports).map(passportHTML).join(""),
+    interviews: '<h2>2. From interviews</h2><p class="hint">What the satellite cannot see. The engine reads each transcript and pulls out facts and numbers, each linked to the exact sentence it came from.</p>' +
+      '<ol class="steps"><li>Click a bubble to zoom in and list its interviews</li><li>Open an interview to read the transcript</li><li>Highlighted sentences are what the engine extracted</li><li>Then switch to <b>3. Conflicts</b></li></ol>' +
+      (META.extractionNote ? '<p class="note">' + esc(META.extractionNote) + "</p>" : "") +
+      "<h3>Who is speaking</h3>" + dotLegend(Object.values(DATA.groups).map(g => [g.color, g.label])) +
+      "<h3>Interview sets</h3>" + sets.map(s => '<button class="ivbtn" data-site="' + s.id + '">' + esc(s.name) + "<small>" + s.interviews.length + " interviews \u00b7 " + esc(s.country) + "</small></button>").join(""),
+    conflicts: '<h2>3. Conflicts</h2><p class="hint">The engine compares what interviews say with what the satellite implies, and with each other. It never averages a conflict away: every source stays visible, with its evidence.</p>' +
+      dotLegend([["#d85a30", "Conflict found"], ["#1d9e75", "Sources agree"]]) +
+      "<h3>Sites</h3>" + DATA.sites.map(s => { const a = analyse(s); return '<button class="ivbtn" data-conf="' + s.id + '">' + esc(s.name) + "<small>" + (a.status === "agree" ? "Sources agree" : a.nConf + " conflict(s) found") + "</small></button>"; }).join(""),
+    blind: '<h2>4. Blind spots</h2><p class="hint">Who has not been heard. Grey zones have no interviews at all. Pink rings mark sites where the engine checked who was interviewed and found a group missing.</p>' +
+      dotLegend([["#cccccc", "No interviews yet", "#5f5e5a"], ["#fbeaf0", "A group is missing from the interviews", "#993556"]]) +
+      "<h3>Coverage checks</h3>" + (DATA.coverage || []).map(c => '<div class="claim record"><span class="tag record">Check</span>Were ' + esc(c.label) + " interviewed?" + '<span class="src">' + esc(c.why) + "</span></div>").join(""),
+    indicators: '<h2>5. Project indicators</h2><p class="hint">The same evidence, organised the way a project management team reports it: one row per indicator, satellite and interviews side by side, with a status the team can act on.</p>' + indicatorsHTML()
+  }[currentView];
+  panel.innerHTML = t;
+}
+
+function indicatorsHTML() {
+  if (!DATA.indicators) return "";
+  return DATA.indicators.map(ind => {
+    const rows = ind.sites.map(id => {
+      const s = DATA.sites.find(x => x.id === id);
+      const vals = valuesFor(s, ind.field);
+      const sat = vals.find(v => v.kind === "satellite");
+      const voices = vals.filter(v => v.kind === "interview");
+      const a = analyse(s);
+      const conflicted = a.satVsVoice.some(c => c.field === ind.field) || a.voiceVsVoice.some(c => c.field === ind.field);
+      const st = !voices.length ? ["nodata", "No interviews"] : conflicted ? ["conflict", "Check on the ground"] : ["agree", "Consistent"];
+      const voiceTxt = voices.length ? voices.map(v => fmt(ind.field, v.display)).join(" / ") : "none";
+      return '<tr class="click" data-conf="' + s.id + '"><td><b>' + esc(s.name) + "</b></td><td>" + esc(sat ? fmt(ind.field, sat.display) : "n/a") + "</td><td>" + esc(voiceTxt) + '</td><td><span class="status ' + st[0] + '">' + st[1] + "</span></td></tr>";
+    }).join("");
+    return '<div class="ind"><b>' + esc(ind.name) + "</b><table><thead><tr><th>Site</th><th>From above</th><th>From interviews</th><th>Status</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+  }).join("") + '<p class="note">Click a row for the evidence behind it.</p>';
+}
+
+function showAbove(s) {
+  panel.innerHTML = "<h2>" + esc(s.name) + '</h2><div class="hint">' + esc(s.country) + "</div>" +
+    "<h3>What the satellite reports</h3>" + claim("measurement", "Measurement", s.above, DATA.passports[s.passport].name) +
+    (s.record ? claim("record", "Record", s.record, "Public record, summarised") : "") +
+    "<h3>Data passport</h3>" + passportHTML(s.passport) +
+    '<p class="hint">Switch to <b>2. From interviews</b> to hear what the satellite cannot see here.</p>';
+}
+
+function siteTable(s) {
+  const fields = Object.keys(FIELDS).filter(f => s.interviews.some(iv => iv.extracted.some(e => e.field === f)));
+  let h = "<table><thead><tr><th>Interview</th>" + fields.map(f => "<th>" + esc(fieldLabel(f)) + "</th>").join("") + "</tr></thead><tbody>";
+  s.interviews.forEach(iv => {
+    h += '<tr class="click" data-iv="' + iv.id + '"><td><b>' + iv.id + "</b> " + esc(iv.who) + "</td>" + fields.map(f => {
+      const e = iv.extracted.find(x => x.field === f);
+      return "<td>" + (e ? esc(fmt(f, e.display)) : '<span class="conf">not said</span>') + "</td>";
+    }).join("") + "</tr>";
+  });
+  return h + "</tbody></table>";
+}
+
+function showSiteInterviews(s) {
+  const a = analyse(s);
+  panel.dataset.site = s.id;
+  panel.innerHTML = '<button class="back" data-go="intro">\u2190 All interview sets</button>' +
+    "<h2>" + esc(s.name) + '</h2><div class="hint">' + esc(s.country) + " \u00b7 " + s.interviews.length + " interviews</div>" +
+    "<h3>What the engine extracted</h3>" + siteTable(s) +
+    '<p class="note">Click a row to read the transcript and see the evidence.</p>' +
+    "<h3>Interviews</h3>" + s.interviews.map(iv => { const g = DATA.groups[iv.profile.group]; return '<button class="ivbtn" data-iv="' + iv.id + '"><span class="dot" style="background:' + (g ? g.color : "#999") + '"></span>' + iv.id + " \u00b7 " + esc(iv.who) + "<small>" + esc(iv.profile.gender + ", " + iv.profile.age) + (iv.audio ? " \u00b7 \u25b6 audio" : "") + "</small></button>"; }).join("") +
+    (DATA.sites.includes(s) ? '<button class="ivbtn" data-conf="' + s.id + '">See these set against the satellite<small>' + (a.status === "agree" ? "Sources agree" : a.nConf + " conflict(s) found") + "</small></button>" : "");
+}
+
+function highlight(text, extracted) {
+  const ranges = [];
+  extracted.forEach((e, i) => { const at = text.indexOf(e.quote); if (at >= 0) ranges.push({ at, end: at + e.quote.length, i, f: e.field }); });
+  ranges.sort((a, b) => a.at - b.at);
+  let out = "", pos = 0;
+  ranges.forEach(r => { if (r.at < pos) return; out += esc(text.slice(pos, r.at)) + '<mark id="m' + r.i + '" style="background:' + FIELD_COLORS[r.f] + '">' + esc(text.slice(r.at, r.end)) + "</mark>"; pos = r.end; });
+  return out + esc(text.slice(pos));
+}
+
+function showInterview(s, iv) {
+  const g = DATA.groups[iv.profile.group];
+  panel.innerHTML = '<button class="back" data-go="site" data-site="' + s.id + '">\u2190 ' + esc(s.name) + "</button>" +
+    "<h2>" + iv.id + " \u00b7 " + esc(iv.who) + '</h2><div class="hint">' + esc(s.name) + " \u00b7 " + esc(iv.profile.gender + ", " + iv.profile.age) + (g ? " \u00b7 " + esc(g.label) : "") + " \u00b7 synthetic interview</div>" +
+    (iv.audio ? "<h3>Listen</h3>" + '<audio controls preload="none" style="width:100%"><source src="' + esc(iv.audio.local) + '" type="audio/wav"><source src="' + esc(iv.audio.remote) + '" type="audio/wav"></audio><p class="note">' + esc(META.voiceNote || "Synthetic voice.") + ' <a href="' + esc(iv.audio.remote) + '" target="_blank" rel="noopener">Open audio in a new tab \u2197</a></p>' : "") + "<h3>Transcript</h3>" + '<div class="transcript">' + highlight(iv.text, iv.extracted) + "</div>" +
+    "<h3>Extracted by the engine</h3><table><thead><tr><th>Field</th><th>Value</th><th>Confidence</th></tr></thead><tbody>" +
+    iv.extracted.map((e, i) => '<tr class="click" data-mark="m' + i + '"><td><span class="sw" style="background:' + FIELD_COLORS[e.field] + '"></span>' + esc(fieldLabel(e.field)) + "</td><td>" + esc(fmt(e.field, e.display)) + '</td><td class="conf">' + esc(e.confidence) + "</td></tr>").join("") +
+    "</tbody></table>" +
+    '<p class="note">Each value is tagged as testimony and linked to the exact sentence it came from. Click a row to find it in the transcript. In this demo the extraction was done by an LLM following the prompt in the repository, then checked by hand.</p>' + addButton(s.name);
+}
+
+function cmpBlock(items, f) {
+  return '<div class="cmp">' + items.map(v => "<span>" + esc(v.label) + (v.rel ? ' <span class="rel ' + v.rel + '">' + (v.rel === "differs" ? "differs from satellite" : "matches satellite") + "</span>" : "") + '</span><span class="v">' + esc(fmt(f, v.display)) + '</span><span class="q">' + esc(v.quote) + "</span>").join("") + "</div>";
+}
+
+function showConflicts(s) {
+  const a = analyse(s);
+  let h = "<h2>" + esc(s.name) + '</h2><div class="hint">' + esc(s.country) + "</div>" +
+    '<span class="status ' + a.status + '">' + (a.status === "agree" ? "Sources agree" : a.nConf + " conflict(s) found") + "</span>";
+  a.satVsVoice.forEach(c => {
+    h += '<div class="flag"><strong>Satellite vs interviews: ' + esc(fieldLabel(c.field)) + "</strong>Read from above, this looks like " + esc(fmt(c.field, c.sat.display)) + ". " +
+      (c.min === c.max ? "The interview puts it at " + esc(fmt(c.field, String(c.min))) : "The interviews range from " + esc(fmt(c.field, String(c.min))) + " to " + esc(fmt(c.field, String(c.max)))) +
+      ". " + c.differ + " of " + (c.items.length - 1) + " differ from the satellite." + cmpBlock(c.items, c.field) + "</div>";
+  });
+  a.voiceVsVoice.forEach(c => {
+    h += '<div class="flag"><strong>Interview vs interview: ' + esc(fieldLabel(c.field)) + "</strong>" +
+      (c.categorical ? "The people interviewed give different answers." : "The people interviewed differ by " + esc(fmt(c.field, String(c.spread))) + ".") +
+      " All answers are kept; none is averaged away." + cmpBlock(c.items, c.field) + "</div>";
+  });
+  a.agreements.forEach(c => {
+    h += '<div class="flag agree"><strong>Agreement: ' + esc(fieldLabel(c.field)) + "</strong>The satellite and the interviews tell the same story." + cmpBlock(c.items, c.field) + "</div>";
+  });
+  if (s.methodNote) h += '<div class="flag method"><strong>Method check</strong>' + esc(s.methodNote) + "</div>";
+  if (s.scopeNote) h += '<div class="flag scope"><strong>Different scope, not a conflict</strong>' + esc(s.scopeNote) + "</div>";
+  h += "<h3>What this means</h3>" + claim("record", "Record", s.record, "Public record, summarised") +
+    '<p class="hint" style="color:var(--ink)">' + esc(s.note) + "</p>" +
+    "<h3>Who was heard</h3>" + '<p class="hint">' + heardLine(a) + "</p>" +
+    a.missing.map(m => '<div class="flag absence"><strong>Blind spot: no ' + esc(m.label) + " interviewed</strong>" + esc(m.why) + "</div>").join("") +
+    '<button class="ivbtn" data-site="' + s.id + '">Read the ' + a.heard + " interviews behind this<small>Transcripts with highlighted evidence</small></button>";
+  panel.innerHTML = h;
+}
+
+function showBlind(s) {
+  const a = analyse(s);
+  let h = "<h2>" + esc(s.name) + '</h2><div class="hint">' + esc(s.country) + "</div>" + '<span class="status absence">Blind spot</span>' +
+    "<h3>What is known from above</h3>" + claim("measurement", "Measurement", s.above, DATA.passports[s.passport].name) +
+    (s.record ? claim("record", "Record", s.record, "Public record, summarised") : "") +
+    "<h3>Who was heard</h3>" + '<p class="hint">' + heardLine(a) + "</p>";
+  if (DATA.absences.includes(s)) h += '<div class="flag absence"><strong>Engine: absence recorded</strong>' + esc(s.note) + "</div>";
+  a.missing.forEach(m => { h += '<div class="flag absence"><strong>Engine: no ' + esc(m.label) + " interviewed</strong>" + esc(m.why) + "</div>"; });
+  const mentions = s.interviews.filter(iv => iv.extracted.some(e => e.field === "disability")).length;
+  if (mentions) h += '<p class="hint">Disability is mentioned secondhand in ' + mentions + " of " + a.heard + " interviews.</p>";
+  if (a.heard) h += '<button class="ivbtn" data-site="' + s.id + '">Read the ' + a.heard + " interviews<small>Transcripts with highlighted evidence</small></button>";
+  panel.innerHTML = h + "<h3>Data passport</h3>" + passportHTML(s.passport) + addButton(s.name);
+}
+
+panel.addEventListener("click", e => {
+  const back = e.target.closest(".back");
+  if (back) { if (back.dataset.go === "site") showSiteInterviews(ALL.find(s => s.id === back.dataset.site)); else intro(); return; }
+  const confEl = e.target.closest("[data-conf]");
+  if (confEl) { const s = DATA.sites.find(x => x.id === confEl.dataset.conf); if (currentView !== "conflicts" && currentView !== "indicators") setView("conflicts", true); showConflicts(s); return; }
+  const siteBtn = e.target.closest(".ivbtn[data-site]");
+  if (siteBtn) { const s = ALL.find(x => x.id === siteBtn.dataset.site); if (currentView !== "interviews") setView("interviews", true); map.flyTo(s.coords, META.view.detailZoom, { duration: 0.8 }); showSiteInterviews(s); return; }
+  const ivEl = e.target.closest("[data-iv]");
+  if (ivEl) { const s = ALL.find(x => x.id === panel.dataset.site); showInterview(s, s.interviews.find(i => i.id === ivEl.dataset.iv)); return; }
+  const row = e.target.closest("[data-mark]");
+  if (row) { const m = document.getElementById(row.dataset.mark); if (m) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.classList.add("flash"); setTimeout(() => m.classList.remove("flash"), 1400); } return; }
+  const add = e.target.closest(".add");
+  if (add) {
+    const place = add.dataset.place;
+    if (REPO.startsWith("your-github-username")) { add.nextElementSibling.textContent = "Set REPO at the top of the script to your GitHub repository to enable contributions."; return; }
+    const body = "Place: " + place + "\n\nWhat kind of contribution is this? (choose one)\n- [ ] Interview transcript or testimony\n- [ ] Measurement (a number from a sensor or survey)\n- [ ] Interpretation (what I think it means)\n- [ ] Correction\n\nYour contribution:\n\nSource or how you know:\n\nDid the person consent to publication? (yes / anonymised only / no)\n";
+    window.open("https://github.com/" + REPO + "/issues/new?title=" + encodeURIComponent("Contribution: " + place) + "&body=" + encodeURIComponent(body), "_blank", "noopener");
+  }
+});
+
+/* ---------- Views ---------- */
+
+const VIEWS = [["above", "1. From above"], ["interviews", "2. From interviews"], ["conflicts", "3. Conflicts"], ["blind", "4. Blind spots"]];
+if (DATA.indicators) VIEWS.push(["indicators", "5. Project indicators"]);
+const toggles = document.getElementById("toggles");
+VIEWS.forEach(([v, label]) => { const b = document.createElement("button"); b.dataset.view = v; b.textContent = label; b.addEventListener("click", () => setView(v)); toggles.appendChild(b); });
+
+function setView(v, keepPanel) {
+  currentView = v;
+  const want = VIEW_LAYER[v];
+  Object.entries(layers).forEach(([k, g]) => { if (k === want) g.addTo(map); else map.removeLayer(g); });
+  toggles.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+  if (!keepPanel) { if (map.getZoom() > META.view.zoom + 1) map.flyTo(META.view.center, META.view.zoom, { duration: 0.6 }); intro(); }
+}
+
+document.getElementById("title").innerHTML = esc(META.title) + ' <span style="font-weight:400;color:var(--muted)">' + esc(META.tag) + "</span>";
+document.getElementById("subtitle").textContent = META.subtitle;
+document.getElementById("banner").textContent = META.banner;
+const ol = document.getElementById("otherlink");
+if (META.link) { ol.href = META.link.href; ol.textContent = META.link.label + " \u2192"; } else ol.remove();
+setView(currentView);
+</script>
+</body>
+</html>
